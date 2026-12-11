@@ -25,7 +25,7 @@ try {
     $gpuPci = @(Get-CimInstance Win32_PnPEntity -Filter "PNPClass='Display'" | Where-Object PNPDeviceID -Match 'VEN_10DE')
     $state.nvidia_detected = [bool](@($display | Where-Object { $_.Name -match 'NVIDIA' -or $_.PNPDeviceID -match 'VEN_10DE' }).Count -or $gpuPci.Count)
     if ($WithoutNvidia -and ($state.nvidia_detected -or $Mode -eq 'gpu')) {
-        throw 'Un PC Windows senza NVIDIA e la modalità Auto o CPU sono richiesti per questa prova.'
+        throw 'Per questa prova usare Windows senza NVIDIA e la modalita Auto o CPU.'
     }
     $state.without_nvidia_requested = [bool]$WithoutNvidia
     $state.exe_sha256 = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()

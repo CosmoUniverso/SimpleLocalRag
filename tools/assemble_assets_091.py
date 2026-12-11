@@ -40,17 +40,17 @@ def stage_cpu(archive, target):
 
 def assemble_candidate(base, portable, e5, cpu_archive):
     portable = Path(portable)
-    cpu = portable / 'models' / 'bonsai' / 'bin' / 'cpu'
-    stage_cpu(cpu_archive, cpu)
-    try:
-        assemble(base, portable, e5)
-    except BaseException:
-        shutil.rmtree(cpu)
-        raise
-    for name in QT_VIRTUAL_KEYBOARD:
-        (portable / name).unlink(missing_ok=True)
-    if any('virtualkeyboard' in p.name.casefold() for p in (portable/'_internal'/'PySide6').rglob('*')):
-        raise ValueError('Unexpected Qt Virtual Keyboard component in candidate')
+    if not portable.is_dir() or (portable / 'models').exists():
+        raise ValueError('Expected a new portable build without a models tree')
+    with tempfile.TemporaryDirectory(dir=portable) as temp:
+        staging = Path(temp)
+        stage_cpu(cpu_archive, staging / 'models' / 'bonsai' / 'bin' / 'cpu')
+        assemble(base, staging, e5)
+        for name in QT_VIRTUAL_KEYBOARD:
+            (portable / name).unlink(missing_ok=True)
+        if any('virtualkeyboard' in p.name.casefold() for p in (portable/'_internal'/'PySide6').rglob('*')):
+            raise ValueError('Unexpected Qt Virtual Keyboard component in candidate')
+        (staging / 'models').rename(portable / 'models')
 
 
 if __name__ == '__main__':

@@ -68,8 +68,11 @@ def verify_runtime(directory, device, *, cancel_event=None):
     expected = runtime_files(device)
     if directory.is_symlink() or directory.is_junction() or not directory.is_dir():
         raise RuntimeError('Bonsai: cartella runtime locale mancante o non valida')
-    patterns = {p.name for p in directory.iterdir() if p.suffix.lower() == '.dll'}
-    if patterns != {name for name in expected if name.endswith('.dll')}:
+    try:
+        dll_names = {p.name for p in directory.iterdir() if p.suffix.lower() == '.dll'}
+    except OSError:
+        raise RuntimeError('Bonsai: impossibile leggere la cartella del runtime') from None
+    if dll_names != {name for name in expected if name.endswith('.dll')}:
         raise RuntimeError('Bonsai: inventario DLL diverso dal pin')
     for name, (size, digest) in expected.items():
         check_cancel(cancel_event)
@@ -198,7 +201,9 @@ class OwnedBonsaiBackend(LocalAPILabBackend):
         self.inference_device = device
         self._startup_cancel = cancel_event
         self.exe, self.model_path = verify_assets(base, device, cancel_event=cancel_event)
-        self.bridge = Path(bridge).resolve(strict=True) if bridge is not None else None
+        self.bridge = Path(bridge) if bridge is not None else None
+        if self.bridge is not None and (self.bridge.is_symlink() or not self.bridge.is_file()):
+            raise RuntimeError('Bonsai: helper locale mancante o non valido')
         if getattr(sys, 'frozen', False) and self.bridge is None:
             raise RuntimeError('Bonsai: helper locale non incluso')
         if device == 'cpu':
@@ -217,8 +222,11 @@ class OwnedBonsaiBackend(LocalAPILabBackend):
         else:
             env['PATH'] = str(self.exe.parent) + os.pathsep + env.get('PATH', '')
         check_cancel(cancel_event)
-        self.process = subprocess.Popen(cmd, cwd=self.exe.parent, env=env, stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE if diagnose_cuda else subprocess.DEVNULL, creationflags=NO_WINDOW)
+        try:
+            self.process = subprocess.Popen(cmd, cwd=self.exe.parent, env=env, stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE if diagnose_cuda else subprocess.DEVNULL, creationflags=NO_WINDOW)
+        except OSError:
+            raise RuntimeError('Bonsai: impossibile avviare il runtime locale') from None
         try:
             diagnostics = StartupDiagnostics(self.process.stderr) if diagnose_cuda else None
             self._wait_ready(300 if device == 'cpu' else 180, diagnostics)
