@@ -8,10 +8,72 @@ build/
 dist/
 *.spec
 *.zip
+*.zip.sha256
 
 knowledge.db
 selected_model.txt
 selected_folder.txt
+settings.json
 
-src/pdf_docs/*
-!src/pdf_docs/.gitkeep
+pdf_docs/*
+!pdf_docs/.gitkeep
+models/generation/*.gguf
+models/embedding/*.gguf
+runtime/*.exe
+runtime/*.dll
+runtime/runtime-manifest.json
+
+benchmarks/release_gate_bm25.json
+benchmarks/release_gate_grounding.json
+
+workspace_state.json
+backups/
+wheelhouse/
+release/*.json
+release/*.sig
+release/*.pem
+models/reranker/*.gguf
+# Embedding models may contain several hundred MB of safetensors/tokenizers.
+# Never commit downloaded weights, model manifests or Hugging Face cache.
+models/embedding/**
+!models/embedding/.gitkeep
+
+# Local cross-encoder model (up to several GB), never version control
+models/reranking/**
+!models/reranking/.gitkeep
+
+# Local development reports (may contain user data)
+collaudo_*
+
+# Public repository: never commit local state or release assets
+/.venv*/
+/venv*/
+/models/
+/runtime/
+/release/
+/reports*/
+/handoff*/
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.bin
+*.exe
+*.dll
+*.pyd
+*.whl
+*.db
+*.db-*
+*.sqlite*
+*.part
+*.pem
+*.key
+*.pfx
+.env
+.env.*
+credentials*
+secrets*
+/license_review.local.json
+/REVIEWED_NOTICES/
+/binary_review_*/

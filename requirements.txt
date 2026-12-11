@@ -1,5 +1,7 @@
-PyQt6
-pdfplumber
-python-docx
-nltk
-pyinstaller
+# Runtime Python dependencies that are valid for both development and production.
+# SQLCipher is deliberately NOT pinned here: customer releases require a separately
+# provisioned sqlcipher3-compatible wheel built against SQLCipher core >=4.19.0.
+PySide6==6.11.2
+pdfplumber==0.11.10
+python-docx==1.2.0
+nltk==3.10.3

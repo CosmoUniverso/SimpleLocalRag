@@ -1,0 +1,11 @@
+# Direct production/build dependency lock for SimpleLocalRag 0.15.0-test1.
+# This is NOT a transitive wheel lock. Release provenance additionally locks the
+# complete offline wheelhouse via PROVISIONING_LOCK.json tree hash.
+# The SQLCipher provider is an externally provisioned release artifact and MUST expose
+# SQLCipher core >=4.19.0; it is verified at build/runtime instead of being falsely
+# pinned to the incompatible sqlcipher3 0.6.2 development wheel.
+PySide6==6.11.2
+pdfplumber==0.11.10
+python-docx==1.2.0
+nltk==3.10.3
+pyinstaller==6.22.3

@@ -1,0 +1,1 @@
+See THIRD_PARTY_NOTICES.md and the bundled license directories. Original SimpleLocalRAG code: Apache-2.0, confirmed by its owner. Third-party components retain their own licenses. Do not redistribute binary assets before review of their actual versions, notices, source availability and redistribution rights.

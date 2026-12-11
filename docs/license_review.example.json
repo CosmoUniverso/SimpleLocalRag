@@ -1,0 +1,15 @@
+{
+  "exe_sha256": "9df2bc1290e704c5e429f1ebf3c164918b74a8292eb745f2678fb7bc9a4093a1",
+  "original_asset_list_sha256": "",
+  "reviewer": "",
+  "reviewed_on": "",
+  "gates": {
+    "qt": {"status":"PENDING","evidence":""},
+    "pdfium": {"status":"PENDING","evidence":""},
+    "tokenizers": {"status":"PENDING","evidence":""},
+    "runtime_cuda": {"status":"PENDING","evidence":""},
+    "e5": {"status":"PENDING","evidence":""},
+    "sqlcipher": {"status":"PENDING","evidence":""},
+    "remaining_bundle": {"status":"PENDING","evidence":""}
+  }
+}

@@ -1,0 +1,4 @@
+# DEVELOPMENT / API-INTEGRATION ONLY.
+# sqlcipher3 0.6.2 is useful to exercise the Python binding contract, but its bundled
+# SQLCipher core is below the >=4.19.0 production floor and release gates reject it.
+sqlcipher3==0.6.2

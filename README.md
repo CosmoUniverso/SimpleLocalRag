@@ -1,129 +1,39 @@
-# Guida installazione Windows
+# SimpleLocalRAG
 
-Questa guida è pensata per lavorare in locale, senza inviare i documenti fuori dal PC.
+**Your documents. Your computer. Local answers with sources.**
 
-## Hardware consigliato
+SimpleLocalRAG is a portable Windows application that searches your documents and generates answers using local AI. It is designed to work without a cloud account or an external AI service after the initial model download.
 
-La macchina indicata è adatta a un RAG locale leggero:
+**Version 0.9.0 · Windows x64 / NVIDIA · Early release**
 
-- CPU: Intel i7-9750H
-- GPU: GTX 1050 da 3 GB VRAM
-- RAM: 32 GB
+## Download and start (Italiano)
 
-La scelta pratica è usare un modello da 3B con Ollama. La GPU può essere usata quando basta, ma con 3 GB di VRAM è normale che il sistema cada su CPU per molti carichi.
+1. Apri la sezione **Releases** di questo repository e scegli `v0.9.0` quando pubblicata. Scarica tutti gli ZIP Windows x64 e `SHA256SUMS.txt`.
+2. Estrai tutti gli ZIP nella stessa cartella scrivibile, unendo le sottocartelle `SimpleLocalRAG`. Non eseguire il programma dentro lo ZIP e non spostare soltanto l'EXE.
+3. Apri **SimpleLocalRAG.exe**. Al primo avvio viene controllato il pacchetto e, se necessario, viene scaricato Bonsai 2.5 (6,23 GB). Il download è riprendibile; il modello è verificato tramite SHA-256.
+4. Crea una passphrase per il database locale e custodiscila. Non è recuperabile dal servizio: non esiste un account remoto.
+5. Seleziona una cartella di documenti TXT, PDF testuali o DOCX, aggiorna il database e poni una domanda. Controlla sempre le fonti della risposta.
 
-## 1. Installa Ollama
+Non serve installare Python, E5 o Bonsai separatamente. Il driver NVIDIA compatibile deve essere già installato. Dopo il provisioning iniziale l'applicazione funziona offline. Il primo avvio e la prima domanda possono richiedere più tempo per i controlli d'integrità e il caricamento del modello.
 
-Scarica Ollama da qui:
+## Requisiti e compatibilità
 
-- [Download Windows](https://ollama.com/download/OllamaSetup.exe)
-- [Pagina download ufficiale](https://ollama.com/download)
+- Configurazione effettivamente collaudata: Windows 11 x64, NVIDIA RTX 3060 12 GB, 32 GB RAM. Altre GPU NVIDIA, requisiti minimi e prestazioni su PC diversi non sono qualificati.
+- Spazio: almeno 6,23 GB per Bonsai, oltre allo spazio necessario per ZIP, programma estratto, documenti e database. Consigliati almeno 20 GB liberi, da verificare in base agli asset effettivi.
+- Internet necessario soltanto per download iniziale e aggiornamenti manuali. Nessun aggiornamento automatico. CPU-only, AMD e Intel GPU non supportate dal profilo pubblico corrente.
 
-Installa il programma e verifica che funzioni aprendo un terminale e lanciando:
+## Cosa offre
 
-```powershell
-ollama --version
-```
+Ricerca semantica E5 su CPU, retrieval strutturato, Bonsai 2.5 27B su GPU NVIDIA con MTP disabilitato, citazioni locali e database SQLCipher. Il modello non è incluso nel repository o negli ZIP; è scaricato da Hugging Face al primo avvio se mancante. Il core non effettua richieste Internet; il downloader separato riceve solo i dati necessari al provisioning. Il runtime inferenziale comunica in loopback locale. Vedi [privacy e sicurezza](PRIVACY_SECURITY.md) per i dettagli e i limiti.
 
-## 2. Scarica un modello locale
+## Qualità e limiti
 
-Per il tuo hardware, usa prima uno di questi:
+La baseline 0290 usa il motore 0287, senza nuovi algoritmi. Il benchmark SLR a 10.000 documenti ha misurato 290/310 evidenze complete (93,55%), non accuratezza delle risposte. Il binario 0290 ha superato otto casi funzionali (sei positivi e due negativi) nel secondo tentativo; la causa del primo fallimento non è stata accertata. Non è una qualificazione generale. La qualità generativa, OCR, compatibilità hardware e scala 50.000 file rimangono in consolidamento. Verifica le risposte prima di usarle per decisioni importanti.
 
-- `llama3.2:3b`
-- `qwen2.5:3b`
-- `phi3:mini`
+## Sviluppatori e manutentori
 
-Comandi:
+Il repository contiene solo sorgenti e strumenti, non i modelli, gli ambienti virtuali, i binari o i dati personali. I pacchetti portabili sono asset separati di GitHub Releases. Consulta [build](release090/BUILD.md), [pubblicazione](release090/PUBLISH.md), [audit licenze](docs/LICENSE_AUDIT_090.md), [collaudo indipendente](docs/CLEAN_PC_090.md) e [changelog](CHANGELOG.md). I file `src/` della baseline sono congelati; gli sviluppi successivi si svolgono nel ramo `develop` dopo la pubblicazione.
 
-```powershell
-ollama pull llama3.2:3b
-ollama pull qwen2.5:3b
-ollama pull phi3:mini
-```
+## Licenze
 
-Link utili:
-
-- [Llama 3.2](https://ollama.com/library/llama3.2)
-- [Qwen2.5](https://ollama.com/library/qwen2.5)
-- [Phi-3](https://ollama.com/library/phi3)
-
-## 3. Crea l'ambiente Python
-
-Dentro la cartella del progetto:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-Se NLTK dovesse chiedere dati aggiuntivi, puoi installarli con:
-
-```powershell
-python -m nltk.downloader popular
-```
-
-## 4. Avvia l'app in locale
-
-```powershell
-.\.venv\Scripts\python.exe src\main.py
-```
-
-## 5. Usa la cartella documenti
-
-Nella UI premi `Scegli cartella` e punta alla directory che contiene i PDF o i file di testo.
-
-Poi premi `Aggiorna database PDF` per indicizzare il contenuto.
-
-## 6. Scegli il modello
-
-La UI mostra solo i modelli già scaricati in Ollama. Usa la casella di ricerca per filtrare e seleziona quello che vuoi.
-
-## 7. Come scaricarlo e usarlo senza comandi
-
-Per chi lo riceve, il flusso deve essere questo:
-
-1. scarica il pacchetto `SimpleLocalRag-v0.1.4-portable.zip`
-2. estrailo in una cartella qualsiasi
-3. fai doppio clic su `SimpleLocalRag-v0.1.4.exe`
-
-Non servono PowerShell, cmd o Python.
-
-Se l'utente non ha ancora Ollama, deve installarlo una sola volta dal sito ufficiale e scaricare almeno un modello locale tra quelli consigliati sopra. Dopo di che, il programma si apre con il doppio clic.
-
-## 8. Compila il pacchetto portable
-
-Questa parte serve solo a chi prepara la distribuzione.
-
-Installa prima `PyInstaller` con `pip install -r requirements.txt`, poi esegui:
-
-```powershell
-.\build_windows.ps1
-```
-
-Il pacchetto condivisibile sarà `SimpleLocalRag-v0.1.4-portable.zip` e dentro troverai la cartella pronta da aprire con doppio clic.
-
-## 9. Domande frequenti
-
-### Si può scegliere la cartella che si vuole?
-
-Sì. Nella UI premi `Scegli cartella` e puoi puntare a qualunque cartella locale che contenga PDF, TXT o DOCX.
-
-### Il programma è portable?
-
-Sì. Il pacchetto è portable: non richiede installazione nel sistema, basta estrarlo e avviare l'eseguibile.
-
-### Quindi ogni volta deve reindicizzare i file?
-
-No. La reindicizzazione serve solo quando cambi cartella, aggiungi, modifichi o elimini documenti. Se non cambia nulla, non serve rifare l'indicizzazione.
-
-### Le fonti possono indicare nome file e paragrafo?
-
-Sì, in parte. Le fonti mostrano sempre il nome del file e, quando disponibile, anche la pagina e un indice del blocco/paragrafo estratto.
-
-## 10. Note di sicurezza
-
-- Tieni i documenti su disco locale.
-- Non configurare integrazioni cloud.
-- Se vuoi il massimo isolamento, blocca l'accesso internet dell'app e lascia solo il traffico verso `127.0.0.1` per Ollama.
+Il codice originale SimpleLocalRAG è distribuito con [Apache-2.0](LICENSE). Modelli, runtime, Qt, librerie native e dipendenze conservano le proprie licenze. Vedi [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Nessun diritto di redistribuzione di un componente di terzi è concesso dalla licenza del progetto. Gli asset binari devono superare la revisione redistributiva prima di essere resi pubblici.
