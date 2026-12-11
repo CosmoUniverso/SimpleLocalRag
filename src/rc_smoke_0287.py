@@ -38,8 +38,17 @@ def fixture(docs):
     ]
 
 
-def run(*, lazy=False):
+def extended_cases():
+    return [
+        ('Quale supporto usa Aurora e dove conserva le foto Marea?',
+         ('lino', 'poliestere'), ('Aurora.txt', 'Marea.pdf')),
+        ('In quale anno è stato fondato il laboratorio Cedro?', (), ()),
+    ]
+
+
+def run(*, lazy=False, mode=None):
     activate('release_rc_0287')
+    from lab.local_api_0277 import LocalAPIError
     from src.app_controller import AppController
     from src.backend_factory import create_generation_backend, create_embedding_backend
     from src.semantic_smoke_0268 import check
@@ -53,10 +62,13 @@ def run(*, lazy=False):
         configure_database_security('sqlcipher',secrets.token_urlsafe(32))
         with tempfile.TemporaryDirectory(prefix='slr-rc0287-') as td:
             root=Path(td);docs=root/'docs';docs.mkdir();db=root/'test.db';cases=fixture(docs)
+            if mode is not None:
+                cases += extended_cases()
+                report['requested_mode'] = mode
             emb=create_embedding_backend();check(APP_ROOT,backend=emb);report['e5']=True
             if lazy:
                 from src.lazy_bonsai_0289 import create_interactive_backend
-                backend=create_interactive_backend(APP_ROOT)
+                backend=create_interactive_backend(APP_ROOT, mode=mode)
                 report['deferred_before_gui']=not backend.ready
             else:
                 backend=create_generation_backend()
@@ -73,26 +85,34 @@ def run(*, lazy=False):
             window=RAGWindow(controller);window.show();app.processEvents()
             report['gui']=bool(window.ask_btn.isEnabled() and window.home_model_select.count()==1)
             if lazy:
-                report['managed_controls_hidden']=all(w.isHidden() for w in (window.refresh_models_btn,window.import_archive_btn,window.connect_prism_btn,window.device_select))
+                report['managed_controls_hidden']=all(w.isHidden() for w in (window.refresh_models_btn,window.import_archive_btn,window.connect_prism_btn))
+                report['hardware_selector'] = (not window.device_select.isHidden() and
+                    window.device_select.currentData() == backend.inference_device and window.device_select.count() == 3)
                 report['deferred_after_gui']=not backend.ready
-                report['gui']=bool(report['gui'] and report['managed_controls_hidden'] and report['deferred_after_gui'])
+                report['gui']=bool(report['gui'] and report['managed_controls_hidden'] and report['hardware_selector'] and report['deferred_after_gui'])
             window.close();app.processEvents()
-            for question,expected,sources in cases:
+            for index, (question,expected,sources) in enumerate(cases):
                 controller._last_session_question='';controller._last_session_subject=''
                 emitted=[];start=time.monotonic()
                 answer,hits=controller.ask_stream(question,emitted.append,Event())
                 refs={int(i)-1 for i in re.findall(r'\[F(\d+)\]',answer)}
                 cited={Path(hits[i]['source_file']).name for i in refs if 0<=i<len(hits)}
                 passed=(all(v.casefold() in answer.casefold() for v in expected) and set(sources)<=cited) if expected else answer==ABSTAIN
-                report['cases'].append(dict(question=question,expected=expected,answer=answer,cited=sorted(cited),
+                report['cases'].append(dict(group='baseline' if index < 8 else 'additional',
+                    question=question,expected=expected,answer=answer,cited=sorted(cited),
                     screen_pass=passed,stream_matches=''.join(emitted)==answer,reason=controller.rag.last_hybrid_0266,
                     elapsed_s=round(time.monotonic()-start,3)))
             if lazy:
                 report['api_preflight']=backend.ready
                 report['first_backend_initialization_s']=backend.initialization_seconds
+                report['effective_device'] = backend.last_device
+                if mode is not None and backend.ready:
+                    report['runtime_metrics'] = backend.runtime_metrics()
             report['complete']=True
     except Exception as exc:
         report['error']=type(exc).__name__
+        if isinstance(exc, LocalAPIError):
+            report['error_code'] = exc.code
         # Only synthetic inputs and fixed diagnostics; avoid exception paths or prompts.
     finally:
         if backend is not None:
@@ -101,19 +121,24 @@ def run(*, lazy=False):
             except Exception:report['owned_server_closed']=False
         clear_database_secret()
     report['technical_pass']=bool(report['complete'] and report.get('api_preflight') and report.get('gui') and report.get('e5') and report.get('sqlcipher') and report.get('owned_server_closed') and all(x['stream_matches'] for x in report['cases']))
-    report['positive_screen_pass']=sum(x['screen_pass'] for x in report['cases'] if x['expected'])
-    report['negative_screen_pass']=sum(x['screen_pass'] for x in report['cases'] if not x['expected'])
+    report['positive_screen_pass']=sum(x['screen_pass'] for x in report['cases'] if x['expected'] and x['group'] == 'baseline')
+    report['negative_screen_pass']=sum(x['screen_pass'] for x in report['cases'] if not x['expected'] and x['group'] == 'baseline')
+    if mode is not None:
+        report['additional_screen_pass'] = sum(x['screen_pass'] for x in report['cases'] if x['group'] == 'additional')
     return report
 
 
-def main(out=None, *, lazy=False):
+def main(out=None, *, lazy=False, mode=None):
     if out is None:out=os.environ.get('SLR_RC_SMOKE_REPORT')
     if not out: return 2
     path=Path(out).resolve()
     if path.exists():return 2
-    report=run(lazy=lazy)
+    report=run(lazy=lazy, mode=mode)
     with path.open('x',encoding='utf-8') as f:json.dump(report,f,ensure_ascii=False,indent=2)
-    return 0 if report['technical_pass'] and report['negative_screen_pass']==2 else 2
+    passed = report['technical_pass'] and report['negative_screen_pass'] == 2
+    if mode is not None:
+        passed = passed and report['positive_screen_pass'] == 6 and report['additional_screen_pass'] == 2
+    return 0 if passed else 2
 
 
 if __name__=='__main__':

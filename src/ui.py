@@ -142,6 +142,7 @@ class RAGWindow(QWidget):
         self.controller = controller if isinstance(controller, CoreAPI) else CoreAPI(controller)
         controller = self.controller
         self._managed_bonsai = controller.get_backend_name() in ("OwnedBonsaiBackend", "LazyBonsaiBackend")
+        self._managed_device_select = controller.get_backend_name() == "LazyBonsaiBackend"
         self.ask_thread = self.ask_worker = None
         self.search_thread = self.search_worker = None
         self.update_thread = self.update_worker = None
@@ -722,7 +723,7 @@ class RAGWindow(QWidget):
                            self.add_model_file_btn, self.connect_prism_btn,
                            self.import_archive_btn, archive_hint, self.model_search,
                            self.semantic_model_btn, self.semantic_model_profile,
-                           self.device_select, device_label, ranking_title,
+                           ranking_title,
                            advanced_hint, self.rank_diagnostics_btn,
                            self.home_open_gguf_btn):
                 widget.hide()
@@ -733,7 +734,9 @@ class RAGWindow(QWidget):
                         widget.hide()
             self.model_label.setText("Modello incluso")
             self.semantic_model_status.setText("Embedding: multilingual-e5-small (CPU)")
-            self.device_status_label.setText("GPU NVIDIA · profilo validato · MTP OFF")
+            if not self._managed_device_select:
+                self.device_select.hide()
+                device_label.hide()
             self.home_runtime_status.show()
             self.update_runtime_display()
 
@@ -763,7 +766,7 @@ class RAGWindow(QWidget):
         self.source_panel.setVisible(view in ("chat", "sources"))
         titles = {
             "documents": ("Biblioteca locale", "Indicizza e gestisci le fonti dei tuoi documenti."),
-            "models": (("Motore AI locale", "Profilo pubblico fisso: Bonsai 2.5 su GPU NVIDIA ed E5 su CPU.")
+            "models": (("Motore AI locale", "Bonsai 2.5 per le risposte ed E5 su CPU per la ricerca.")
                        if self._managed_bonsai else ("Motori AI locali", "Seleziona un file GGUF, il runtime e la modalità CPU/GPU.")),
             "chat": ("La tua conoscenza, senza cloud.", "Cerca tra i documenti e ottieni risposte con riferimenti."),
             "sources": ("Fonti e riferimenti", "Esamina gli estratti; apri i documenti solo se autorizzato."),
@@ -842,6 +845,7 @@ class RAGWindow(QWidget):
             "Generazione bloccata: " + self.controller.redact_for_display(blocker)
             if blocker else ("Bonsai si avvia alla prima domanda; i controlli locali restano obbligatori."
                              if self._managed_bonsai and "prima richiesta" in self.controller.selected_runtime_name()
+                             else "Motore locale pronto" if self._managed_bonsai
                              else "Motore selezionabile · compatibilità da confermare con la prima inferenza"))
 
     def choose_semantic_model(self):
@@ -1386,7 +1390,14 @@ class RAGWindow(QWidget):
         if self.ask_worker is not None and self.ask_worker.cancel_event.is_set():
             return
         self.thinking_dots = (self.thinking_dots + 1) % 4
-        self.thinking_label.setText("AI sta pensando" + ("." * self.thinking_dots))
+        label = "AI sta pensando"
+        if self._managed_bonsai:
+            runtime = self.controller.selected_runtime_name()
+            if "caricamento" in runtime:
+                label = runtime
+            elif " · pronto" in runtime:
+                label = "Generazione su " + self.controller.get_last_execution_device()
+        self.thinking_label.setText(label + ("." * self.thinking_dots))
 
     def cancel_indexing(self):
         if self.update_worker is not None:
@@ -1731,7 +1742,7 @@ class RAGWindow(QWidget):
             self.active_runtime_label.setText("Runtime selezionato: llama.cpp standard")
         mode = getattr(self.controller, "get_execution_device", lambda: "auto")()
         messages = {
-            "auto": "Auto: VRAM verificata prima dell'inferenza; CPU/RAM se insufficiente. Fallback GPU → CPU su errori hardware.",
+            "auto": "Auto: usa CPU/RAM quando NVIDIA non è disponibile o la VRAM è insufficiente.",
             "gpu": "GPU forzata: la VRAM deve essere sufficiente; nessun fallback automatico.",
             "cpu": "CPU/RAM: offload GPU disattivato (ngl=0). La generazione può essere più lenta.",
         }
@@ -1744,8 +1755,7 @@ class RAGWindow(QWidget):
             self.home_runtime_status.setText(f"Motore: {runtime}  ·  Hardware: {mode.upper()}  ·  Gestione avanzata in Motore AI")
         if hasattr(self, "device_status_label"):
             last = getattr(self.controller, "get_last_execution_device", lambda: "non avviato")()
-            details = ("GPU NVIDIA · nessun fallback CPU · MTP OFF" if self._managed_bonsai
-                       else messages.get(mode, messages["auto"]))
+            details = messages.get(mode, messages["auto"])
             if last != "non avviato":
                 details += f" · Ultima esecuzione: {last}"
             self.device_status_label.setText(details)

@@ -87,11 +87,19 @@ def main():
                 timings['portable_integrity_mode'] = 'full_diagnostic'
             timings['portable_integrity_s'] = round(perf_counter() - t, 3)
         except PortableIntegrityError as exc:
+            if any(arg.startswith('--cpu-p0-smoke-') for arg in sys.argv[1:]):
+                return 3
             app = QApplication.instance() or QApplication([])
             QMessageBox.critical(None, "Integrità applicazione", str(exc))
             return 3
         from src.public_release_090 import configure
         public_model = configure(APP_ROOT)
+    candidate_modes = {f'--cpu-p0-smoke-{mode}': mode for mode in ('auto', 'cpu', 'gpu')}
+    if len(sys.argv) == 2 and sys.argv[1] in candidate_modes:
+        if not public:
+            return 2
+        from src.rc_smoke_0287 import main as rc_smoke_0287
+        return rc_smoke_0287(lazy=True, mode=candidate_modes[sys.argv[1]])
     if sys.argv[1:] in (["--rc-smoke-0287"], ["--rc-smoke-0289"]):
         try:
             if getattr(sys, "frozen", False) and not public:
@@ -177,7 +185,7 @@ def main():
         def initialize():
             from src.app_controller import AppController
             ensure_workspace(APP_ROOT, app_version=_version(), database_encryption=DATABASE_ENCRYPTION)
-            if interactive_public:
+            if public:
                 from src.lazy_bonsai_0289 import create_interactive_backend
                 backend = create_interactive_backend(APP_ROOT)
                 try:

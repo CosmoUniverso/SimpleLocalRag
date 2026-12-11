@@ -57,6 +57,7 @@ PUBLIC_REQUIRED = (
     "SimpleLocalRAG.exe", "PUBLIC_RELEASE.json", PORTABLE_MANIFEST_NAME,
     "bridge/SLR-Loopback.exe", "bridge/SLR-Provision.exe",
     "models/bonsai/bin/cuda/llama-server.exe",
+    "models/bonsai/bin/cpu/llama-server.exe",
     "models/embedding/multilingual-e5-small/config.json",
     "models/embedding/multilingual-e5-small/model.safetensors",
 )

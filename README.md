@@ -4,11 +4,11 @@
 
 SimpleLocalRAG is a portable Windows application that searches your documents and generates answers using local AI. It is designed to work without a cloud account or an external AI service after the initial model download.
 
-**Version 0.9.0 · Windows x64 / NVIDIA · Early release**
+**Ramo CPU P0 per Windows x64 in collaudo.** Stato, build e prove richieste sono nel [diario del candidato](docs/CPU_P0_091.md). Le istruzioni qui sotto riguardano la release pubblica v0.9.0.
 
 ## Download and start (Italiano)
 
-1. Apri la sezione **Releases** di questo repository e scegli `v0.9.0` quando pubblicata. Scarica tutti gli ZIP Windows x64 e `SHA256SUMS.txt`.
+1. Apri la sezione **Releases** di questo repository e scegli `v0.9.0`. Scarica tutti gli ZIP Windows x64 e `SHA256SUMS.txt`.
 2. Estrai tutti gli ZIP nella stessa cartella scrivibile, unendo le sottocartelle `SimpleLocalRAG`. Non eseguire il programma dentro lo ZIP e non spostare soltanto l'EXE.
 3. Apri **SimpleLocalRAG.exe**. Al primo avvio viene controllato il pacchetto e, se necessario, viene scaricato Bonsai 2.5 (6,23 GB). Il download è riprendibile; il modello è verificato tramite SHA-256.
 4. Crea una passphrase per il database locale e custodiscila. Non è recuperabile dal servizio: non esiste un account remoto.
