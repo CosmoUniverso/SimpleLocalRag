@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string]$E5,
     [Parameter(Mandatory=$true)][string]$Base,
     [Parameter(Mandatory=$true)][string]$CpuArchive,
+    [Parameter(Mandatory=$true)][string]$VcRedist,
     [string]$BuildDeps,
     [string]$ReviewedNotices
 )
@@ -13,10 +14,17 @@ $Python = (Resolve-Path -LiteralPath $Python).Path
 $E5 = (Resolve-Path -LiteralPath $E5).Path
 $Base = (Resolve-Path -LiteralPath $Base).Path
 $CpuArchive = (Resolve-Path -LiteralPath $CpuArchive).Path
+$VcRedist = (Resolve-Path -LiteralPath $VcRedist).Path
+$crtNames = @('msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll')
+foreach ($name in $crtNames) {
+    if (!(Test-Path -LiteralPath (Join-Path $VcRedist $name) -PathType Leaf)) {
+        throw "Missing x64 Visual C++ redistributable file: $name"
+    }
+}
 if ($BuildDeps) { $BuildDeps = (Resolve-Path -LiteralPath $BuildDeps).Path }
 if ($ReviewedNotices) { $ReviewedNotices = (Resolve-Path -LiteralPath $ReviewedNotices).Path }
 $old = @{}
-foreach ($key in @('PYTHONPATH','PYTHONUTF8','TRANSFORMERS_OFFLINE','HF_HUB_OFFLINE','QT_QPA_PLATFORM')) {
+foreach ($key in @('Path','PYTHONPATH','PYTHONUTF8','TRANSFORMERS_OFFLINE','HF_HUB_OFFLINE','QT_QPA_PLATFORM')) {
     $old[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
 }
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss_fff'
@@ -38,6 +46,9 @@ function Run-Logged([string]$Name, [string[]]$Arguments) {
 Push-Location -LiteralPath $root
 try {
     New-Item -ItemType Directory -Path $log | Out-Null
+    # PyInstaller searches PATH for native dependencies. Host apps can prepend
+    # private copies of the Windows CRT and forwarders to the inherited PATH.
+    $env:Path = @($VcRedist, (Join-Path $env:SystemRoot 'System32'), $env:SystemRoot) -join ';'
     $env:PYTHONPATH = $BuildDeps
     $env:PYTHONUTF8 = '1'
     $env:TRANSFORMERS_OFFLINE = '1'
@@ -65,11 +76,21 @@ try {
     }
     $state.stage = 'assemble'
     Run-Logged 'assets' @('-m','tools.assemble_assets_091','--base',$Base,'--portable',$portable,'--e5',$E5,'--cpu-archive',$CpuArchive)
-    foreach ($name in @('msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll')) {
-        if (!(Test-Path -LiteralPath (Join-Path $portable "_internal\$name") -PathType Leaf)) {
-            throw "Missing application-local Visual C++ library: $name"
+    $internal = Join-Path $portable '_internal'
+    # The supported Windows versions supply UCRT and their own API-set forwarders.
+    Get-ChildItem -LiteralPath $internal -File | Where-Object {
+        $_.Name -eq 'ucrtbase.dll' -or $_.Name -like 'api-ms-win-*.dll'
+    } | Remove-Item -Force
+    $crtInventory = foreach ($name in $crtNames) {
+        $dest = Join-Path $internal $name
+        Copy-Item -LiteralPath (Join-Path $VcRedist $name) -Destination $dest -Force
+        [ordered]@{
+            name = $name
+            file_version = (Get-Item -LiteralPath $dest).VersionInfo.FileVersion
+            sha256 = (Get-FileHash -LiteralPath $dest).Hash.ToLowerInvariant()
         }
     }
+    ConvertTo-Json -InputObject @($crtInventory) | Set-Content -LiteralPath (Join-Path $log 'vc_redist.json') -Encoding UTF8
     Copy-Item -LiteralPath 'settings.example.json' -Destination (Join-Path $portable 'settings.json')
     foreach ($name in @('PATCH_LEVEL','LICENSE','NOTICE','LICENSES.md','THIRD_PARTY_NOTICES.md','PRIVACY_SECURITY.md')) {
         Copy-Item -LiteralPath $name -Destination $portable
