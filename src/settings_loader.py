@@ -1,6 +1,6 @@
 import json
-import os
 from pathlib import Path
+from src.workspace_references import ORIGIN, WorkspaceReferences, WorkspaceReferenceError, atomic_text, read_raw
 
 
 DEFAULTS = {
@@ -105,14 +105,19 @@ def load_settings(path: str | Path):
         return settings, [f"settings.json non valido: {exc}"]
     if not isinstance(raw, dict):
         return settings, ["settings.json deve contenere un oggetto JSON"]
+    if ORIGIN in raw and (not isinstance(raw[ORIGIN], str) or not raw[ORIGIN]):
+        raise WorkspaceReferenceError("Origine workspace non valida")
+    refs = WorkspaceReferences(path.parent, raw.get(ORIGIN))
     for key, value in raw.items():
+        if key == ORIGIN:
+            continue
         if key not in DEFAULTS:
             warnings.append(f"Impostazione sconosciuta ignorata: {key}")
             continue
         if not _valid_value(key, value):
             warnings.append(f"Valore non valido ignorato per: {key}")
             continue
-        settings[key] = value
+        settings[key] = _path_value(key, value, refs.resolve)
     if settings["top_k"] < 1:
         warnings.append("top_k deve essere >= 1; usato valore predefinito")
         settings["top_k"] = DEFAULTS["top_k"]
@@ -129,59 +134,53 @@ def load_settings(path: str | Path):
     return settings, warnings
 
 
+def _path_value(key, value, transform):
+    if key in {"generation_model_files", "generation_model_directories"}:
+        return [transform(v) for v in value]
+    if key in {"prism_executable", "embedding_model"}:
+        return transform(value)
+    return value
+
+
+def _encode_paths(path, raw, values):
+    if ORIGIN not in raw:
+        return values
+    if not isinstance(raw[ORIGIN], str) or not raw[ORIGIN]:
+        raise WorkspaceReferenceError("Origine workspace non valida")
+    refs = WorkspaceReferences(path.parent, raw[ORIGIN])
+    encoded = {}
+    for key, value in values.items():
+        previous = raw.get(key)
+        previous_values = previous if isinstance(previous, list) else [previous]
+        # Retain the identity of unchanged paths, in particular external paths
+        # that happen to be enclosed by the workspace after a move.
+        def encode_one(item):
+            if not isinstance(item, str):
+                return item
+            for prior in previous_values:
+                if isinstance(prior, str):
+                    try:
+                        if refs.resolve(prior) == item:
+                            return prior
+                    except (ValueError, OSError, RuntimeError):
+                        continue
+            return refs.encode(item)
+        encoded[key] = _path_value(key, value, encode_one)
+    return encoded
+
+
 def save_setting(path: str | Path, key: str, value) -> None:
     """Persist one validated non-secret setting atomically."""
-    if key not in DEFAULTS or not _valid_value(key, value):
-        raise ValueError(f"Impostazione non valida: {key}")
-    path = Path(path)
-    raw = {}
-    if path.exists():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                raw = loaded
-        except (OSError, json.JSONDecodeError):
-            raw = {}
-    raw[key] = value
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(raw, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    try:
-        os.chmod(tmp, 0o600)
-    except OSError:
-        pass
-    os.replace(tmp, path)
-    try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+    save_settings_bulk(path, {key: value})
 
 
 def save_settings_bulk(path: str | Path, values: dict) -> None:
-    """Persist several validated settings in one atomic file replacement."""
+    """Preserve the complete existing configuration or fail without changing it."""
     if not isinstance(values, dict) or any(key not in DEFAULTS or not _valid_value(key, value)
                                                 for key, value in values.items()):
         raise ValueError("Impostazioni non valide")
     path = Path(path)
-    raw = {}
-    if path.exists():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                raw = loaded
-        except (OSError, json.JSONDecodeError):
-            raw = {}
-    raw.update(values)
+    raw = read_raw(path)
+    raw.update(_encode_paths(path, raw, values))
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(raw, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-                   encoding="utf-8")
-    try:
-        os.chmod(tmp, 0o600)
-    except OSError:
-        pass
-    os.replace(tmp, path)
-    try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+    atomic_text(path, json.dumps(raw, ensure_ascii=False, indent=2, sort_keys=True) + "\n")

@@ -1,0 +1,30 @@
+# v0.9.2-dev — Portabilità applicativa (commit 3)
+
+**Perimetro approvato:** riferimenti del workspace, selezione fonti, configurazione dei percorsi e recupero esplicito. RAG-007, retrieval 0283, prompt, validazione, estrattori, backend, protezioni e runtime 0294 restano invariati. Nessuna inferenza; QA-0001 non utilizzato. Questo documento supersede la proposta storica `installer/v092/PORTABILITY_REVIEW.md` senza riscriverla.
+
+## Uso
+
+- Chiudere l'applicazione e tutti i processi che usano il database prima di spostare/copiare l'intera cartella portabile. Per un workspace precedente alla correzione, aprire **una volta la nuova versione nella posizione originale** (sbloccare SQLCipher) prima del trasferimento. Questo registra l'origine esatta. Non dedurre un vecchio root da nomi di file, basename o cartelle simili.
+- `settings.json` contiene `workspace_origin_v1` (origine logica immutabile). La registrazione è un singolo replace atomico, preservando tutti gli altri valori. Le nuove registrazioni di percorsi usano `workspace-relative:` per riferimenti interni ed `external-absolute:` per riferimenti esterni; le vecchie stringhe assolute interne vengono risolte rispetto all'origine registrata, non rispetto al vecchio disco. Non riscrivere il file in fase di relocazione. I riferimenti esterni rimangono esterni anche se un successivo workspace li racchiude. Nessuna ricerca automatica per nome del documento o modello.
+- L'identità delle fonti interne è relativa al workspace; una selezione storica univoca è letta mediante il suo alias originale, senza modificare le righe. Le nuove scelte salvano root logico e stato attivo in `source_selection_active` nello stesso database SQLCipher della selezione. Root e modalità sono atomici. Con `remember_documents_folder=true`, il root attivo ha precedenza su `selected_folder.txt` (fallback legacy conservato, non riscritto). Con `false` resta la libreria di default; se questa non coincide con la selezione attiva, serve conferma esplicita, non un fallback ad `all`.
+- Riferimenti esterni mancanti, alias in conflitto, selezioni invalide/irrecuperabili o stato attivo incoerente richiedono una nuova scelta nel pannello Fonti. Il modo effettivo è `selected` con zero fonti; query, ricerca e indicizzazione rimangono bloccate finché si chiarisce la selezione. `Tutti i documenti` è sempre una scelta esplicita (con conferma nel recupero). L'indice derivato incoerente non viene consultato: indicizzarlo nuovamente o azzerare il solo indice. Recuperare una selezione ambigua può scartare gli alias conflittuali e l'indice ricostruibile, ma non i documenti originali. Se un workspace legacy è già stato trasferito prima della registrazione e l'origine è ignota, il ripristino automatico non è garantito: serve una nuova selezione.
+- I modelli primari mantengono gli ID relativi. Gli ID assoluti e quelli legacy basati sull'hash del percorso sono risolti soltanto rispetto a percorsi/catalogo esatti; nessun fallback automatico per una scelta memorizzata non recuperabile. Richiedere selezione modello. Un'origine malformata o un percorso interno pericoloso blocca la risoluzione; ripristinare il file originale se l'avvio non è possibile. Le verifiche SHA dei runtime e dei modelli non cambiano.
+
+## Atomicità e sicurezza
+
+Una relocazione con origine nota è una **proiezione in lettura**: nessun aggiornamento concatenato di JSON, file di selezione e DB. L'inizializzazione può creare la tabella additiva delle selezioni attive (nessun cambio di schema dell'indice). La nuova scelta di root/modo/righe avviene mediante una singola transazione per operazione. Se fallisce, il DB conserva la selezione precedente; l'eventuale indice derivato già invalidato è ricostruibile. Le scritture dei singoli file di configurazione sono atomiche, non sovrascrivono un JSON malformato. In un errore durante una scelta esplicita l'istanza corrente rimane bloccata. Non si promette immunità da guasti fisici del filesystem o da manomissione contemporanea di DB e impostazioni. Non usare versioni precedenti del programma su un workspace migrato: non comprendono le nuove identità e i tag. Conservare una copia di backup prima dell'aggiornamento.
+
+## Evidenze e limiti
+
+30 test mirati locali; prova completa plaintext sullo stesso volume, 21/21 controlli (AppController reale, FileIndexer, FileWatcher, PassageProof e URI reali; backend inerte che vieta ogni generazione; modello sintetico). Inclusi conflitti, selected vuoto, restart, vecchio root ancora presente, riferimenti esterni, rollback del DB e replace file, cache fuori selezione. Nessuna nuova inferenza. Linux non dispone di SQLCipher 4.19+; non è qualificato lo spostamento cifrato Windows tra volumi. I legacy chunk assoluti non riconducibili al root attuale non vengono reinterpretati alla cieca: nuova indicizzazione esplicita. Il gate Windows usa asset realmente pinnati ma non li esegue. Non è un collaudo completo del nuovo Setup distribuito.
+
+## Gate Windows mirato
+
+Dal checkout originale e venv già validato, con GUI chiusa, nessun job concorrente e due directory scratch esistenti su volumi locali distinti:
+
+```powershell
+& $python -B -m unittest discover -s tests -p test_workspace_relocation_v092.py -v
+& $python -B installer/v092/relocation_probe.py --source "$repo" --out "$out\relocation_windows.json" --db-mode sqlcipher --source-parent "C:\SLR-test" --destination-parent "D:\SLR-test" --assets "$verifiedBonsai" --require-distinct-volumes
+```
+
+Sostituire percorsi effettivi. Richiede spazio per due copie scratch degli asset; non utilizzare cartelle utente/istanze attive. Il probe controlla GUID distinti, SQLCipher reale, integrità bytes pre-apertura, hash CPU/GPU/model prima/dopo, cartella e modello recuperati, selezione e provenienza, blocco e recupero esplicito. Deve riportare `windows_relocation_gate_passed=true`. Se manca il secondo volume, SQLCipher o gli asset, riportare il limite, non dichiarare PASS. Nessuna generazione o nuovo smoke CPU/GPU. Verificare anche la UI Fonti (messaggio di riselezione e conferma esplicita di tutti i documenti) in workspace fittizio, non in quello utente.

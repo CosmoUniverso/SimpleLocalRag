@@ -1628,7 +1628,10 @@ class RAGWindow(QWidget):
         mode, entries = self.controller.get_selected_document_sources()
         self.doc_selected_sources.blockSignals(True)
         self.doc_selected_sources.clear()
-        if mode == "all":
+        reason = getattr(self.controller, 'source_reselection_message', lambda: '')()
+        if reason and not entries:
+            self.doc_selected_sources.addItem(reason, None)
+        elif mode == "all":
             self.doc_selected_sources.addItem("Tutti i PDF, TXT e DOCX della cartella", None)
         else:
             for index, (relative, kind) in enumerate(entries, 1):
@@ -1638,6 +1641,8 @@ class RAGWindow(QWidget):
             if not entries:
                 self.doc_selected_sources.addItem("Nessuna sorgente: aggiungi una cartella o un file", None)
         self.doc_selected_sources.blockSignals(False)
+        if hasattr(self, "ask_btn"):
+            self._update_ask_button_state()
 
     def add_source_folder(self):
         folder = QFileDialog.getExistingDirectory(self, "Aggiungi sottocartella", self.controller.get_documents_folder())
@@ -1671,7 +1676,17 @@ class RAGWindow(QWidget):
         self._home_index_state = "Selezione modificata: indicizza dal pannello Fonti"
 
     def use_all_sources(self):
-        self.controller.use_all_document_sources()
+        reason = getattr(self.controller, 'source_reselection_message', lambda: '')()
+        if reason and QMessageBox.question(self, 'Selezione fonti',
+                'Autorizzare esplicitamente tutti i documenti della cartella attuale?',
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.controller.use_all_document_sources()
+        except Exception as exc:
+            QMessageBox.warning(self, 'Selezione fonti', self.controller.redact_for_display(str(exc)))
+            return
         self.refresh_source_selection()
         self._home_index_state = "Tutti i documenti: indicizza dal pannello Fonti"
 
