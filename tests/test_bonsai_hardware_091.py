@@ -74,7 +74,10 @@ class RoutingTests(unittest.TestCase):
 
     def test_auto_prefers_eligible_gpu(self):
         self.route('auto')
-        self.assertEqual(owned.OwnedBonsaiBackend.call_args.kwargs['device'], 'gpu')
+        auto_args = owned.OwnedBonsaiBackend.call_args
+        self.assertEqual(auto_args.kwargs['device'], 'gpu')
+        self.route('gpu')
+        self.assertEqual(owned.OwnedBonsaiBackend.call_args, auto_args)
 
     def test_auto_without_eligible_gpu_launches_cpu(self):
         owned.admit_gpu.side_effect = hardware.GPUUnavailable('VRAM insufficiente')
@@ -112,6 +115,31 @@ class RoutingTests(unittest.TestCase):
 
 
 class StartupAndAssetsTests(unittest.TestCase):
+    def test_ports_are_queried_together_and_rechecked_after_verification(self):
+        order = []
+
+        def verify(*args, **kwargs):
+            order.append('hash')
+            return Path('llama-server.exe'), Path('model')
+
+        def snapshot(ports):
+            self.assertEqual(ports, {owned.PORT, 8080})
+            order.append('ports')
+            return {(8080, 7, '::')} if len(order) > 1 else set()
+
+        os_stub = Mock()
+        os_stub.name = 'nt'
+        with patch.object(owned, 'os', os_stub), \
+                patch.object(owned, '_powershell', return_value='') as powershell, \
+                patch.object(owned, 'listener_snapshot', side_effect=snapshot), \
+                patch.object(owned, 'verify_assets', side_effect=verify), \
+                patch.object(owned, 'admit_gpu'), patch.object(owned.subprocess, 'Popen') as launch:
+            with self.assertRaisesRegex(RuntimeError, 'porta occupata'):
+                owned.create_backend('/app', mode='auto', portable=True)
+            self.assertEqual(order, ['ports', 'hash', 'ports'])
+            self.assertEqual(powershell.call_count, 2)
+            launch.assert_not_called()
+
     def test_cuda_detection_ignores_generic_model_failures(self):
         diagnostic = owned.StartupDiagnostics(io.BytesIO(b'invalid tensor: failed to allocate\n'))
         self.assertFalse(diagnostic.hardware_failure())

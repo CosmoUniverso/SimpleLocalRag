@@ -22,6 +22,7 @@ from src.native_capabilities import native_env
 from src.rc_bonsai_pin_0287 import PIN, ARGS
 from src.streaming_process import GenerationCancelled, GenerationTimedOut
 from src.judge_schema_0261 import strict_json
+from src.windows_tcp_listeners import listener_snapshot
 
 PORT = 8099
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -130,17 +131,18 @@ def _powershell(command, *, cancel_event=None):
 def listeners(port, *, cancel_event=None):
     if port not in (PORT, 8080):
         raise ValueError('Porta RC non autorizzata')
-    output = _powershell("$ErrorActionPreference='Stop'; @(Get-NetTCPConnection -State Listen | "
-        f"Where-Object {{$_.LocalPort -eq {port}}} | ForEach-Object {{\"$($_.OwningProcess)|$($_.LocalAddress)\"}}) -join ','",
-        cancel_event=cancel_event)
-    return {(int(item.split('|', 1)[0]), item.split('|', 1)[1]) for item in output.split(',') if item}
+    check_cancel(cancel_event)
+    observed = listener_snapshot({port})
+    check_cancel(cancel_event)
+    return {(pid, address) for _, pid, address in observed}
 
 
 def admit_common(cancel_event=None):
     running = _powershell("@(Get-Process -Name 'llama-server','llama-cli' -ErrorAction SilentlyContinue | "
                           "Select-Object -ExpandProperty Id) -join ','", cancel_event=cancel_event)
-    if running or listeners(PORT, cancel_event=cancel_event) or listeners(8080, cancel_event=cancel_event):
+    if running or listener_snapshot({PORT, 8080}):
         raise RuntimeError('Bonsai: runtime locale già attivo o porta occupata')
+    check_cancel(cancel_event)
 
 
 def server_command(exe, model, device):
@@ -208,7 +210,7 @@ class OwnedBonsaiBackend(LocalAPILabBackend):
             raise RuntimeError('Bonsai: helper locale non incluso')
         if device == 'cpu':
             self.initial_available_ram_mib = admit_cpu(self.model_path.stat().st_size)
-        # Also recheck after hashing: another process may have appeared meanwhile.
+        # Recheck just before launch, after the potentially long integrity scan.
         admit_common(cancel_event)
         cmd = server_command(self.exe, self.model_path, device)
         env = native_env()
@@ -286,7 +288,11 @@ class OwnedBonsaiBackend(LocalAPILabBackend):
         startup_event = getattr(self, '_startup_cancel', None)
         if proc is None or proc.poll() is not None:
             raise LocalAPIError('owned_listener_changed')
-        if (listeners(PORT, cancel_event=startup_event) != {(proc.pid, '127.0.0.1')}
+        try:
+            observed = listeners(PORT, cancel_event=startup_event)
+        except OSError:
+            raise LocalAPIError('owned_listener_changed') from None
+        if (observed != {(proc.pid, '127.0.0.1')}
                 or self.process is not proc or proc.poll() is not None):
             raise LocalAPIError('owned_listener_changed')
 
