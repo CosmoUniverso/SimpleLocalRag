@@ -2,38 +2,116 @@
 
 **Your documents. Your computer. Local answers with sources.**
 
-SimpleLocalRAG is a portable Windows application that searches your documents and generates answers using local AI. It is designed to work without a cloud account or an external AI service after the initial model download.
+[![Release](https://img.shields.io/badge/release-v0.9.1-blue)](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.1)
+![Windows](https://img.shields.io/badge/Windows-x64-blue)
+![CPU](https://img.shields.io/badge/CPU-supported-green)
+![NVIDIA](https://img.shields.io/badge/NVIDIA-supported-green)
+![License](https://img.shields.io/badge/license-Apache%202.0-orange)
 
-**Version 0.9.0 · Windows x64 / NVIDIA · Early release**
+SimpleLocalRAG is a local AI application that searches your documents and generates answers with sources. No cloud AI service or subscription is required.
 
-## Download and start (Italiano)
+## Download
 
-1. Apri la sezione **Releases** di questo repository e scegli `v0.9.0` quando pubblicata. Scarica tutti gli ZIP Windows x64 e `SHA256SUMS.txt`.
-2. Estrai tutti gli ZIP nella stessa cartella scrivibile, unendo le sottocartelle `SimpleLocalRAG`. Non eseguire il programma dentro lo ZIP e non spostare soltanto l'EXE.
-3. Apri **SimpleLocalRAG.exe**. Al primo avvio viene controllato il pacchetto e, se necessario, viene scaricato Bonsai 2.5 (6,23 GB). Il download è riprendibile; il modello è verificato tramite SHA-256.
-4. Crea una passphrase per il database locale e custodiscila. Non è recuperabile dal servizio: non esiste un account remoto.
-5. Seleziona una cartella di documenti TXT, PDF testuali o DOCX, aggiorna il database e poni una domanda. Controlla sempre le fonti della risposta.
+**Current version: v0.9.1 Early Release**
 
-Non serve installare Python, E5 o Bonsai separatamente. Il driver NVIDIA compatibile deve essere già installato. Dopo il provisioning iniziale l'applicazione funziona offline. Il primo avvio e la prima domanda possono richiedere più tempo per i controlli d'integrità e il caricamento del modello.
+### [Download automatic Setup for Windows](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.1/SimpleLocalRAG-v0.9.1-Setup.exe)
 
-## Requisiti e compatibilità
+Recommended for most users. The installer automatically downloads, verifies and installs the required application files and dependencies.
 
-- Configurazione effettivamente collaudata: Windows 11 x64, NVIDIA RTX 3060 12 GB, 32 GB RAM. Altre GPU NVIDIA, requisiti minimi e prestazioni su PC diversi non sono qualificati.
-- Spazio: almeno 6,23 GB per Bonsai, oltre allo spazio necessario per ZIP, programma estratto, documenti e database. Consigliati almeno 20 GB liberi, da verificare in base agli asset effettivi.
-- Internet necessario soltanto per download iniziale e aggiornamenti manuali. Nessun aggiornamento automatico. CPU-only, AMD e Intel GPU non supportate dal profilo pubblico corrente.
+Alternatively:
 
-## Cosa offre
+- [Portable package](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.1/SimpleLocalRAG-v0.9.1-win-x64.zip)
+- [Release notes and all assets](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.1)
+- [SHA-256 checksums](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.1/RELEASE_SHA256SUMS.txt)
 
-Ricerca semantica E5 su CPU, retrieval strutturato, Bonsai 2.5 27B su GPU NVIDIA con MTP disabilitato, citazioni locali e database SQLCipher. Il modello non è incluso nel repository o negli ZIP; è scaricato da Hugging Face al primo avvio se mancante. Il core non effettua richieste Internet; il downloader separato riceve solo i dati necessari al provisioning. Il runtime inferenziale comunica in loopback locale. Vedi [privacy e sicurezza](PRIVACY_SECURITY.md) per i dettagli e i limiti.
+The portable package requires initial dependency provisioning through the Setup.
 
-## Qualità e limiti
+Source archives and third-party license files are provided for redistribution compliance. Users do not need to download them.
 
-La baseline 0290 usa il motore 0287, senza nuovi algoritmi. Il benchmark SLR a 10.000 documenti ha misurato 290/310 evidenze complete (93,55%), non accuratezza delle risposte. Il binario 0290 ha superato otto casi funzionali (sei positivi e due negativi) nel secondo tentativo; la causa del primo fallimento non è stata accertata. Non è una qualificazione generale. La qualità generativa, OCR, compatibilità hardware e scala 50.000 file rimangono in consolidamento. Verifica le risposte prima di usarle per decisioni importanti.
+## Features
 
-## Sviluppatori e manutentori
+- Fully local AI inference.
+- Automatic CPU or NVIDIA GPU selection.
+- CPU-only inference for computers with limited VRAM.
+- Semantic document retrieval using multilingual E5.
+- Bonsai 2.5 27B language model.
+- TXT, text-based PDF and DOCX support.
+- Answers with document citations.
+- Encrypted local database using SQLCipher.
+- Offline operation after initial provisioning.
 
-Il repository contiene solo sorgenti e strumenti, non i modelli, gli ambienti virtuali, i binari o i dati personali. I pacchetti portabili sono asset separati di GitHub Releases. Consulta [build](release090/BUILD.md), [pubblicazione](release090/PUBLISH.md), [audit licenze](docs/LICENSE_AUDIT_090.md), [collaudo indipendente](docs/CLEAN_PC_090.md) e [changelog](CHANGELOG.md). I file `src/` della baseline sono congelati; gli sviluppi successivi si svolgono nel ramo `develop` dopo la pubblicazione.
+## Installation
 
-## Licenze
+1. Download and run the automatic Setup.
+2. Complete the installation.
+3. Launch SimpleLocalRAG.
+4. Download the Bonsai model (6.23 GB) when prompted.
+5. Create a database passphrase.
+6. Select your documents and start asking questions.
 
-Il codice originale SimpleLocalRAG è distribuito con [Apache-2.0](LICENSE). Modelli, runtime, Qt, librerie native e dipendenze conservano le proprie licenze. Vedi [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Nessun diritto di redistribuzione di un componente di terzi è concesso dalla licenza del progetto. Gli asset binari devono superare la revisione redistributiva prima di essere resi pubblici.
+Python, E5 and Bonsai do not need to be installed manually.
+
+## Hardware compatibility
+
+| Configuration | Inference mode |
+|---|---|
+| Compatible NVIDIA GPU with sufficient VRAM | GPU |
+| Low-VRAM NVIDIA GPU | CPU |
+| Integrated graphics | CPU |
+| No dedicated GPU | CPU |
+
+Recommended target configuration: 32 GB RAM, Windows x64.
+
+GPU inference requires a compatible NVIDIA driver. CPU inference may take several minutes per response, depending on the processor.
+
+### Early Release limitations
+
+GPU inference has been tested on Windows with an RTX 3060 12 GB and 32 GB RAM.
+
+Real CPU inference was verified on Windows with forced CPU mode in patch 0293. Patch 0294 preserves the CPU path, but Windows computers physically without NVIDIA and GTX 1050 configurations have not yet been independently qualified.
+
+## Performance improvements
+
+Compared with v0.9.0, patch 0294 achieved the following results on the tested RTX 3060 system:
+
+| Metric | Improvement |
+|---|---:|
+| First response latency | 31.46% reduction |
+| Median warm response latency | 39.64% reduction |
+| Common answers and citations | 24/24 unchanged |
+
+Results are based on three paired executable comparisons. They do not establish general RAG accuracy or performance on other hardware.
+
+## Privacy and security
+
+Documents, indexes, queries and AI inference remain local.
+
+An internet connection is required for initial application dependencies, model provisioning and manual updates. After provisioning, the application is designed to operate offline.
+
+See [Privacy and Security](PRIVACY_SECURITY.md) for further details.
+
+## Development roadmap
+
+Development toward v1.0.0 focuses on:
+
+- Improved semantic accuracy.
+- Better understanding of vague questions.
+- More reliable citations.
+- Reduced false abstentions and hallucinations.
+- Improved CPU performance.
+- Scalability up to 50,000 documents.
+- Independent hardware qualification.
+
+## Source code and previous releases
+
+- [v0.9.1 source code](https://github.com/CosmoUniverso/SimpleLocalRag/tree/v0.9.1)
+- [v0.9.0 release](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.0)
+- [All releases](https://github.com/CosmoUniverso/SimpleLocalRag/releases)
+
+## License
+
+The original SimpleLocalRAG code is licensed under [Apache-2.0](LICENSE).
+
+Third-party libraries, runtimes and models retain their respective licenses. Corresponding source archives, attribution notices and license materials are available with the release.
+
+Always verify AI-generated answers against their original sources.
