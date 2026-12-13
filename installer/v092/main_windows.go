@@ -178,10 +178,10 @@ func requestCancel() {
 		pEnable.Call(cancelButton, 0)
 	}
 }
-func control(class, text string, style uintptr, x, y, cw, ch int, id uintptr) uintptr {
+func control(parent uintptr, class, text string, style uintptr, x, y, cw, ch int, id uintptr) uintptr {
 	c, _ := syscall.UTF16PtrFromString(class)
 	t, _ := syscall.UTF16PtrFromString(text)
-	h, _, _ := pCreate.Call(0, uintptr(unsafe.Pointer(c)), uintptr(unsafe.Pointer(t)), style, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), hwnd, id, 0, 0)
+	h, _, _ := pCreate.Call(0, uintptr(unsafe.Pointer(c)), uintptr(unsafe.Pointer(t)), style, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), parent, id, 0, 0)
 	runtime.KeepAlive(c)
 	runtime.KeepAlive(t)
 	f, _, _ := pFont.Call(17)
@@ -265,10 +265,10 @@ func main() {
 		msg(0, fmt.Sprint(err), 0x10)
 		return
 	}
-	control("STATIC", "Installing SimpleLocalRAG v0.9.2-dev", 0x50000000, 20, 16, 510, 25, 0)
-	status = control("STATIC", "Preparing installation...", 0x50000000, 20, 50, 510, 32, 0)
-	bar = control("msctls_progress32", "", 0x50000000, 20, 88, 505, 20, 0)
-	cancelButton = control("BUTTON", "Cancel", 0x50010000, 420, 122, 105, 28, 101)
+	control(hwnd, "STATIC", "Installing SimpleLocalRAG v0.9.2-dev", 0x50000000, 20, 16, 510, 25, 0)
+	status = control(hwnd, "STATIC", "Preparing installation...", 0x50000000, 20, 50, 510, 32, 0)
+	bar = control(hwnd, "msctls_progress32", "", 0x50000000, 20, 88, 505, 20, 0)
+	cancelButton = control(hwnd, "BUTTON", "Cancel", 0x50010000, 420, 122, 105, 28, 101)
 	pShow.Call(hwnd, 5)
 	pUpdate.Call(hwnd)
 	pSetTimer.Call(hwnd, 1, 150, 0)

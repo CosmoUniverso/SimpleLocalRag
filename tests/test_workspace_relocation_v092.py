@@ -95,7 +95,7 @@ class RelocationTests(unittest.TestCase):
         refs=self.move()
         new_model=self.new/'models'/'custom.gguf'
         save_setting(self.new/'settings.json','generation_model_files',[str(new_model),str(self.external/'outside.gguf')])
-        self.assertEqual(json.loads((self.new/'settings.json').read_text())['generation_model_files'],[str(self.model),EXTERNAL+str(self.external/'outside.gguf')])  # unchanged legacy identity is retained
+        self.assertEqual(json.loads((self.new/'settings.json').read_text(encoding='utf-8'))['generation_model_files'],[str(self.model),EXTERNAL+str(self.external/'outside.gguf')])  # unchanged legacy identity is retained
         third=self.base/'Terza';self.new.rename(third)
         third_refs=WorkspaceReferences.load(third)
         self.assertEqual(load_settings(third/'settings.json')[0]['generation_model_files'],[str(third/'models'/'custom.gguf'),str(self.external/'outside.gguf')])
@@ -104,16 +104,16 @@ class RelocationTests(unittest.TestCase):
     def test_new_path_registration_after_move_is_relative(self):
         ensure_origin(self.old);refs=self.move();model=self.new/'models'/'second.gguf';model.write_bytes(b'fixture')
         save_setting(self.new/'settings.json','generation_model_files',[str(model)])
-        self.assertEqual(json.loads((self.new/'settings.json').read_text())['generation_model_files'],[INTERNAL+'models/second.gguf'])
+        self.assertEqual(json.loads((self.new/'settings.json').read_text(encoding='utf-8'))['generation_model_files'],[INTERNAL+'models/second.gguf'])
 
     def test_legacy_external_inside_new_root_remains_external(self):
         nested=self.base/'Destination';nested.mkdir();external=nested/'external';external.mkdir();m=external/'external.gguf';m.write_bytes(b'fixture')
         save_setting(self.settings,'generation_model_files',[str(m)]);ensure_origin(self.old)
         refs=WorkspaceReferences(nested,str(self.old))
         self.assertTrue(refs.is_external(str(m)));self.assertEqual(refs.resolve(str(m)),str(m))
-        raw=json.loads(self.settings.read_text());(nested/'settings.json').write_text(json.dumps(raw))
+        raw=json.loads(self.settings.read_text(encoding='utf-8'));(nested/'settings.json').write_text(json.dumps(raw))
         save_setting(nested/'settings.json','generation_model_files',[str(m)])
-        self.assertEqual(json.loads((nested/'settings.json').read_text())['generation_model_files'],[str(m)])
+        self.assertEqual(json.loads((nested/'settings.json').read_text(encoding='utf-8'))['generation_model_files'],[str(m)])
 
     def test_restart_default_all_cannot_override_last_active_selected(self):
         refs=ensure_origin(self.old);s=self.selection(refs);s.use_all();other=self.external/'Outside.txt';other.write_text('fixture')
@@ -187,7 +187,7 @@ class RelocationTests(unittest.TestCase):
         refs=ensure_origin(self.old)
         for val in (INTERNAL+'../outside',INTERNAL+'C:/outside',INTERNAL+'/outside',EXTERNAL+'relative'):
             with self.subTest(val=val),self.assertRaises(WorkspaceReferenceError):refs.resolve(val)
-        raw=json.loads(self.settings.read_text());raw[ORIGIN]=None;self.settings.write_text(json.dumps(raw))
+        raw=json.loads(self.settings.read_text(encoding='utf-8'));raw[ORIGIN]=None;self.settings.write_text(json.dumps(raw))
         with self.assertRaises(WorkspaceReferenceError):WorkspaceReferences.load(self.old)
         with self.assertRaises(WorkspaceReferenceError):load_settings(self.settings)
 
@@ -348,6 +348,6 @@ class RelocationTests(unittest.TestCase):
         b=SimpleNamespace(list_models=lambda:[new_id],_catalog={new_id:SimpleNamespace(path=new_model)})
         m=ModelManager(b,str(self.new/'selected_model.txt'),workspace=refs)
         self.assertEqual(m.get_model(),new_id);m.set_model(new_id)
-        self.assertEqual((self.new/'selected_model.txt').read_text(),INTERNAL+'models/custom.gguf')
+        self.assertEqual((self.new/'selected_model.txt').read_text(encoding='utf-8'),INTERNAL+'models/custom.gguf')
 
 if __name__=='__main__':unittest.main()

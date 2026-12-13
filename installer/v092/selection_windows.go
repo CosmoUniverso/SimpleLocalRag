@@ -58,7 +58,10 @@ func browseParent(owner uintptr) (string, error) {
 	defer ole32.NewProc("CoUninitialize").Call()
 	var display [260]uint16
 	title, _ := syscall.UTF16PtrFromString("Select the parent folder for a NEW installation directory")
-	bi := browseInfo{Owner: owner, DisplayName: &display[0], Title: title, Flags: 0x0041}
+	const browseFolders = 0x0001
+	const browseEditBox = 0x0010
+	const browseNewDialog = 0x0040
+	bi := browseInfo{Owner: owner, DisplayName: &display[0], Title: title, Flags: browseFolders | browseEditBox | browseNewDialog}
 	pidl, _, _ := shell32.NewProc("SHBrowseForFolderW").Call(uintptr(unsafe.Pointer(&bi)))
 	runtime.KeepAlive(&bi)
 	if pidl == 0 {
@@ -121,25 +124,25 @@ func chooseInstallation(instance uintptr, class *uint16, local, source, cache st
 	title, _ := syscall.UTF16PtrFromString("SimpleLocalRAG - Installation options")
 	sw, _, _ := pGetMetrics.Call(0)
 	sh, _, _ := pGetMetrics.Call(1)
-	hwnd, _, _ = pCreate.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), 0x00CA0000, (sw-640)/2, (sh-310)/2, 640, 310, 0, 0, instance, 0)
+	selectionWindow, _, _ := pCreate.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), 0x00CA0000, (sw-640)/2, (sh-310)/2, 640, 310, 0, 0, instance, 0)
 	runtime.KeepAlive(class)
 	runtime.KeepAlive(title)
-	if hwnd == 0 {
+	if selectionWindow == 0 {
 		msg(0, "Cannot create installation options window.", 0x10)
 		return setupChoice{}, false
 	}
-	control("STATIC", "Choose installation type and destination", 0x50000000, 20, 14, 585, 24, 0)
-	standardButton = control("BUTTON", "Standard - Desktop and Start menu shortcuts", 0x50030009, 20, 42, 585, 26, idStandard)
-	portableButton = control("BUTTON", "Portable - no automatic shortcuts; copy folder only after closing the app", 0x50010009, 20, 76, 595, 26, idPortable)
+	control(selectionWindow, "STATIC", "Choose installation type and destination", 0x50000000, 20, 14, 585, 24, 0)
+	standardButton = control(selectionWindow, "BUTTON", "Standard - Desktop and Start menu shortcuts", 0x50030009, 20, 42, 585, 26, idStandard)
+	portableButton = control(selectionWindow, "BUTTON", "Portable - no automatic shortcuts; copy folder only after closing the app", 0x50010009, 20, 76, 595, 26, idPortable)
 	pSend.Call(standardButton, 0x00F1, 1, 0)
-	control("STATIC", "New installation directory (Browse chooses its parent)", 0x50000000, 20, 116, 590, 22, 0)
-	destinationEdit = control("EDIT", standardPath, 0x50810080, 20, 140, 485, 26, 0)
-	control("BUTTON", "Browse...", 0x50010000, 515, 140, 95, 26, idBrowse)
-	control("STATIC", "Download cache remains in LOCALAPPDATA. Existing folders are never overwritten.", 0x50000000, 20, 180, 590, 38, 0)
-	control("BUTTON", "Cancel", 0x50010000, 400, 225, 95, 30, idAbort)
-	control("BUTTON", "Next", 0x50010001, 510, 225, 100, 30, idContinue)
-	pShow.Call(hwnd, 5)
-	pUpdate.Call(hwnd)
+	control(selectionWindow, "STATIC", "New installation directory (Browse chooses its parent)", 0x50000000, 20, 116, 590, 22, 0)
+	destinationEdit = control(selectionWindow, "EDIT", standardPath, 0x50810080, 20, 140, 485, 26, 0)
+	control(selectionWindow, "BUTTON", "Browse...", 0x50010000, 515, 140, 95, 26, idBrowse)
+	control(selectionWindow, "STATIC", "Download cache remains in LOCALAPPDATA. Existing folders are never overwritten.", 0x50000000, 20, 180, 590, 38, 0)
+	control(selectionWindow, "BUTTON", "Cancel", 0x50010000, 400, 225, 95, 30, idAbort)
+	control(selectionWindow, "BUTTON", "Next", 0x50010001, 510, 225, 100, 30, idContinue)
+	pShow.Call(selectionWindow, 5)
+	pUpdate.Call(selectionWindow)
 	pSetFocus.Call(standardButton)
 	var m message
 	for {
