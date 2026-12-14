@@ -1,4 +1,4 @@
-"""Public launch glue only; the validated 0287 RAG and backend are unchanged."""
+"""Public launch glue: qualified Legacy with the managed 0294 backend and E5."""
 import os
 from pathlib import Path
 from src.rc_bonsai_pin_0287 import PIN
@@ -7,7 +7,10 @@ from src.release_profile_0270 import activate
 
 def configure(root):
     root=Path(root).resolve()
-    activate('release_rc_0287')
+    # QA-0001 Legacy clears every experimental engine flag. The API flag
+    # below is transport/embedding wiring only, not RC retrieval or generation.
+    activate('legacy')
+    os.environ['SLR_RC_API_0287']='1'
     os.environ['SLR_RC_BONSAI_BASE']=str(root/'models'/'bonsai')
     os.environ.pop('SLR_RC_E5_PATH',None)
     return root/'models'/'bonsai'/'models'/'bonsai25-gguf'/'27B'/PIN['model']['name']

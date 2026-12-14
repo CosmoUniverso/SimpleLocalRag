@@ -8,6 +8,7 @@ import math
 import sys
 
 MAX_BODY = 2 * 1024 * 1024
+MAX_TIMEOUT = 1800  # CPU budget ceiling; GPU still uses its validated 180 seconds.
 PATHS = {('GET','/health'), ('GET','/props'), ('GET','/v1/models'),
          ('POST','/v1/chat/completions'), ('POST','/apply-template'), ('POST','/tokenize')}
 
@@ -19,7 +20,7 @@ def exchange(port, method, path, payload, timeout):
         raise WireError('port_invalid')
     if type(method) is not str or type(path) is not str or (method,path) not in PATHS:
         raise WireError('endpoint_not_allowed')
-    if type(timeout) not in (int,float) or not math.isfinite(timeout) or not 0 < timeout <= 600:
+    if type(timeout) not in (int,float) or not math.isfinite(timeout) or not 0 < timeout <= MAX_TIMEOUT:
         raise WireError('timeout_invalid')
     if (method == 'GET' and payload is not None) or (method == 'POST' and not isinstance(payload,dict)):
         raise WireError('payload_invalid')

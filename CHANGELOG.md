@@ -1,3 +1,9 @@
+## v0.9.2 — finalizzazione (non ancora pubblicata)
+
+- Profilo pubblico Legacy selezionato dopo QA-0001 e decisione ANA-0012; codice prompt/retrieval/generazione invariato. E5 CPU e backend gestito 0294 conservati.
+- Installer grafico standard/portabile con destinazione, verifica volumi, Desktop e Start; riferimenti del workspace portabili e selezione delle fonti fail-closed.
+- QA V3.1 conservata, nessuna RAG-008. Build Windows finale e gate di consegna ancora da completare.
+
 # Changelog
 
 ## v0.9.0 — baseline 0290 (2026-12-11)

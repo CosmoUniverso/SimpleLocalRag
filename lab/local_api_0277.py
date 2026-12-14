@@ -18,7 +18,7 @@ from src.inference_backend import InferenceBackend
 from src.judge_schema_0261 import schema_for, strict_json, JudgeSchemaUnavailable
 from src.streaming_process import GenerationCancelled, GenerationTimedOut
 
-from lab.loopback_transport_0278 import MAX_BODY, PATHS
+from lab.loopback_transport_0278 import MAX_BODY, MAX_TIMEOUT, PATHS
 
 BRIDGE=Path(__file__).with_name('loopback_transport_0278.py').resolve()
 NO_WINDOW=getattr(subprocess,'CREATE_NO_WINDOW',0)
@@ -45,7 +45,7 @@ class LabConfig:
         if type(self.port) is not int or not 1 <= self.port <= 65535: raise ValueError('port')
         if not isinstance(self.model_id,str) or not self.model_id.strip(): raise ValueError('model_id')
         if type(self.context_size) is not int or type(self.max_tokens) is not int or not 0 < self.max_tokens < self.context_size: raise ValueError('context')
-        if not 0 < self.timeout <= 600: raise ValueError('timeout')
+        if not 0 < self.timeout <= MAX_TIMEOUT: raise ValueError('timeout')
         if self.mtp_label not in ('unknown','off','mtp3'): raise ValueError('mtp_label')
         if self.schema_mode not in ('unprobed','json_schema'): raise ValueError('schema_mode')
         if self.budget_mode not in ('conservative','template'): raise ValueError('budget_mode')

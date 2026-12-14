@@ -77,3 +77,5 @@ secrets*
 /license_review.local.json
 /REVIEWED_NOTICES/
 /binary_review_*/
+
+/installer/cpu-p0/pins_generated.go

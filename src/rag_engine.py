@@ -148,6 +148,13 @@ class RAGEngine:
         import os
         self.release_retrieval_0286 = os.environ.get("SLR_RC_RETRIEVAL_0286") == "1"
         self.release_generation_0287 = os.environ.get("SLR_RC_GENERATION_0287") == "1"
+        self.rag_quality_001 = os.environ.get("SLR_RAG_QUALITY_001") == "1"
+        self.rag_generation_004 = os.environ.get("SLR_RAG_GENERATION_004", "current")
+        self.rag_quality_005 = os.environ.get("SLR_RAG_QUALITY_005") == "1"
+        self.rag_quality_006 = os.environ.get("SLR_RAG_QUALITY_006") == "1"
+        self.rag_quality_007 = os.environ.get("SLR_RAG_QUALITY_007") == "1"
+        self.rag_quality_003 = os.environ.get("SLR_RAG_QUALITY_003") == "1"
+        self.rag_quality_002 = os.environ.get("SLR_RAG_QUALITY_002") == "1"
         if self.release_retrieval_0286:
             self.top_k = 4
         self.audit_0224 = os.environ.get("SLR_AUDIT_0224", "0") == "1"
@@ -1930,7 +1937,11 @@ class RAGEngine:
                 share = max(0, (remaining - overhead) // (len(chunks) - i))
                 text_bytes = ch["text"].encode("utf-8")
                 if len(text_bytes) > share:
-                    item["text"] = text_bytes[:max(0, share - 4)].decode("utf-8", "ignore").rstrip() + "…"
+                    prefix = text_bytes[:max(0, share - 4)].decode("utf-8", "ignore")
+                    if getattr(self, 'rag_quality_003', False) and prefix and not prefix[-1].isspace() and not ch['text'][len(prefix):len(prefix)+1].isspace():
+                        # Do not expose a partial numeric token as a real value.
+                        prefix = re.sub(r'\S+$', '', prefix)
+                    item["text"] = prefix.rstrip() + "…"
                 else:
                     item["text"] = ch["text"]
                 remaining -= len(json.dumps(item, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) + 1

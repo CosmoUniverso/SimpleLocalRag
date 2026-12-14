@@ -1,0 +1,25 @@
+{
+  "id": "QA-0001-RAG007-PROGRESSIVE-v3.1",
+  "candidate": "rag_quality_007",
+  "arms": [
+    "legacy",
+    "stable",
+    "rag007"
+  ],
+  "seed_arm_order": 6000294,
+  "first_stage": "e2e",
+  "second_stage": "fixed",
+  "fixed_cap_questions": 16,
+  "diagnostic_selection": "After blind E2E review freezes: at least one final rigorous failure (including functional failure or runtime error) among arms, stable actually submitted nonempty context, at least one other arm has a different observed submitted context or confirmed zero-call absence; ambiguous null is not evidence. Order by original question order, cap 16. All arms on the selected IDs, stable's exact E2E context/hits, no gold injection. Exclude runtime-only cases without reliable context; report reason. No filling slots from successful cases.",
+  "reuse": "Same arm, identical prompt bytes and model ID from successful E2E row, same authorized assets/device/config. Reuse recorded raw output and run deterministic finalization; mark replay, not an independent generation or performance sample. If same prompt previously errored do not retry. Stable fixed is replay-only: if its prompt differs, fail the row without any new call.",
+  "maximum_llm_calls_per_answer": 1,
+  "targets": {
+    "direct": 0.99,
+    "medium": 0.9,
+    "vague": 0.8,
+    "negative": 0.95
+  },
+  "primary": "E2E all-case final functional and rigorous correctness, paired RAG007 vs both controls; unsafe acceptance, false abstention, completeness, citations, runtime errors; error rows in denominator. No automatic promotion.",
+  "secondary": "Fixed subset diagnostic only; not a new independent qualification estimate. Raw conditional on a nonblank observed generation, including raw before finalization error; blank views are missing and final denominator includes all planned rows; report exact paired denominator and Wilson CI descriptively. No pooled modes. Review independent, categories evaluator-only.",
+  "rubric": "Native flags correct, complete, supported, citations_correct, uncertainty_correct, strict_details, false_claim; functional=first five AND NOT false_claim; rigorous=functional AND strict_details; operational status separate."
+}

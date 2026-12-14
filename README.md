@@ -2,7 +2,7 @@
 
 **Your documents. Your computer. Local answers with sources.**
 
-[![Release](https://img.shields.io/badge/release-v0.9.1-blue)](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.1)
+[![Release](https://img.shields.io/badge/release-v0.9.2-blue)](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.2)
 ![Windows](https://img.shields.io/badge/Windows-x64-blue)
 ![CPU](https://img.shields.io/badge/CPU-supported-green)
 ![NVIDIA](https://img.shields.io/badge/NVIDIA-supported-green)
@@ -12,19 +12,19 @@ SimpleLocalRAG is a local AI application that searches your documents and genera
 
 ## Download
 
-**Current version: v0.9.1 Early Release**
+**Current version: v0.9.2**
 
-### [Download automatic Setup for Windows](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.1/SimpleLocalRAG-v0.9.1-Setup.exe)
+### [Download automatic Setup for Windows](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.2/SimpleLocalRAG-v0.9.2-Setup.exe)
 
 Recommended for most users. The installer automatically downloads, verifies and installs the required application files and dependencies.
 
 Alternatively:
 
-- [Portable package](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.1/SimpleLocalRAG-v0.9.1-win-x64.zip)
-- [Release notes and all assets](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.1)
-- [SHA-256 checksums](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.1/RELEASE_SHA256SUMS.txt)
+- [Portable package](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.2/SimpleLocalRAG-v0.9.2-win-x64.zip)
+- [Release notes and all assets](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.2)
+- [SHA-256 checksums](https://github.com/CosmoUniverso/SimpleLocalRag/releases/download/v0.9.2/RELEASE_SHA256SUMS.txt)
 
-The portable package requires initial dependency provisioning through the Setup.
+Setup offers standard and portable installation. The portable archive requires initial dependency provisioning through Setup.
 
 Source archives and third-party license files are provided for redistribution compliance. Users do not need to download them.
 
@@ -64,11 +64,11 @@ Recommended target configuration: 32 GB RAM, Windows x64.
 
 GPU inference requires a compatible NVIDIA driver. CPU inference may take several minutes per response, depending on the processor.
 
-### Early Release limitations
+### Current limitations
 
 GPU inference has been tested on Windows with an RTX 3060 12 GB and 32 GB RAM.
 
-Real CPU inference was verified on Windows with forced CPU mode in patch 0293. Patch 0294 preserves the CPU path, but Windows computers physically without NVIDIA and GTX 1050 configurations have not yet been independently qualified.
+The v0.9.2 delivery smoke verified forced CPU and Auto GPU on the test machine. Windows computers physically without NVIDIA and GTX 1050 configurations have not yet been independently qualified. Scanned PDFs require OCR before indexing. Answers and citations should be checked against the original documents.
 
 ## Performance improvements
 
@@ -104,6 +104,7 @@ Development toward v1.0.0 focuses on:
 
 ## Source code and previous releases
 
+- [v0.9.1 Early Release](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.1)
 - [v0.9.1 source code](https://github.com/CosmoUniverso/SimpleLocalRag/tree/v0.9.1)
 - [v0.9.0 release](https://github.com/CosmoUniverso/SimpleLocalRag/releases/tag/v0.9.0)
 - [All releases](https://github.com/CosmoUniverso/SimpleLocalRag/releases)

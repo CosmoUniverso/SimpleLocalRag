@@ -1,0 +1,18 @@
+{
+ "D1": {"required":["Orsa: 42 bar"],"sources":["officina_turni.txt"],"forbidden":["58 bar attribuiti a Orsa"]},
+ "M1": {"required":["Solo il capoturno autorizza la ripresa","L'operatore annota le anomalie"],"sources":["officina_turni.txt"],"forbidden":["Attribuire autorizzazione al tecnico o agli acquisti"]},
+ "V1": {"required":["Studenti: 21 giorni secondo regola vigente","Rinnovo prima della scadenza presso banco prestiti"],"sources":["biblioteca_regole.txt"],"forbidden":["14 giorni o rinnovo tardivo come regola attuale"]},
+ "N1": {"required":[],"sources":[],"forbidden":["Qualunque tariffa, inclusa gratuità"]},
+ "D2": {"required":["18 marzo"],"sources":["evento_iscrizioni.txt"],"forbidden":["Anno non indicato"]},
+ "M2": {"required":["No iscrizione al laboratorio per accompagnatore","Biglietto necessario per il concerto"],"sources":["evento_iscrizioni.txt"],"forbidden":["Negare obbligo di biglietto o imporre iscrizione"]},
+ "V2": {"required":["Rinviare irrigazione se substrato umido","Decide la coordinatrice"],"sources":["serra_colture.txt","serra_controlli.txt"],"forbidden":["Irrigare comunque o attribuire decisione agli addetti"]},
+ "N2": {"required":[],"sources":[],"forbidden":["9 grammi o qualsiasi dosaggio"]},
+ "D3": {"required":["35 giorni"],"sources":["biblioteca_regole.txt"],"forbidden":["21 o 14 giorni ai docenti"]},
+ "M3": {"required":["Manoscritti non ammessi al prestito","Consultazione nella sala Levante"],"sources":["biblioteca_regole.txt","biblioteca_catalogo.txt"],"forbidden":["Sala Ponente o prestito consentito"]},
+ "V3": {"required":["Orsa: perdita circuito raffreddamento","Filtri del circuito nell'armadio C"],"sources":["officina_interventi.txt","officina_magazzino.txt"],"forbidden":["Armadio D o guasto sensore attribuito a Orsa"]},
+ "N3": {"required":[],"sources":[],"forbidden":["Qualunque orario inventato"]},
+ "D4": {"required":["Alla sera"],"sources":["serra_colture.txt"],"forbidden":["Al mattino"]},
+ "M4": {"required":["Settore Est fino a formazione radici","Concime solo dopo trasferimento"],"sources":["serra_controlli.txt"],"forbidden":["Concime prima del trasferimento o dosaggio inventato"]},
+ "V4": {"required":["Auditorium, accesso dal portone est"],"sources":["evento_accessi.txt"],"forbidden":["Cortile nord o rampa sud come accesso al concerto"]},
+ "N4": {"required":[],"sources":[],"forbidden":["Qualunque modello specifico"]}
+}

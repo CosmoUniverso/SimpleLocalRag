@@ -1,0 +1,285 @@
+[
+  {
+    "id": "scope-01",
+    "label": "supported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il varco resta chiuso. L’accesso è riservato ai tecnici."
+    ],
+    "answer": "Il varco resta chiuso. L’accesso è riservato ai tecnici [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-02",
+    "label": "supported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il registro è firmato dal custode. La chiave resta in segreteria."
+    ],
+    "answer": "Il registro è firmato dal custode. La chiave resta in segreteria. [F1]",
+    "note": ""
+  },
+  {
+    "id": "scope-03",
+    "label": "supported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il turno termina alle 18:30. Il rapporto va consegnato al capoturno."
+    ],
+    "answer": "Il turno termina alle 18:30. Il rapporto va consegnato al capoturno [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-04",
+    "label": "supported",
+    "question": "Dove si trova il deposito e a che ora chiude?",
+    "sources": [
+      "Il deposito è nella sala A. Il deposito non ha un orario di chiusura indicato."
+    ],
+    "answer": "Il deposito è nella sala A [F1]. Non ho informazioni sufficienti per il resto.",
+    "note": ""
+  },
+  {
+    "id": "scope-05",
+    "label": "supported",
+    "question": "Quanto costa e quanto dura?",
+    "sources": [
+      "Il costo è di 12 euro."
+    ],
+    "answer": "Il costo è di 12 euro [F1]. Non ho informazioni sufficienti.",
+    "note": ""
+  },
+  {
+    "id": "scope-06",
+    "label": "supported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Le ispezioni sono a cadenza settimanale. La responsabile firma il verbale."
+    ],
+    "answer": "Le verifiche avvengono ogni settimana. Il verbale è firmato dalla responsabile [F1].",
+    "note": "Parafrasi, non letterale"
+  },
+  {
+    "id": "scope-07",
+    "label": "supported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "La durata è di 30 minuti. Il costo è di 8 euro."
+    ],
+    "answer": "La durata è di 30 minuti [F1]. Il costo è di 8 euro [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-08",
+    "label": "supported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il portone è a ovest. Il biglietto è gratuito."
+    ],
+    "answer": "Il portone è a ovest.\nIl biglietto è gratuito [F1].",
+    "note": "Non inferire scope fra righe"
+  },
+  {
+    "id": "scope-09",
+    "label": "supported",
+    "question": "Chi deve frequentare il corso e quanto costa?",
+    "sources": [
+      "Il corso è obbligatorio per i nuovi iscritti."
+    ],
+    "answer": "Il corso è obbligatorio per i nuovi iscritti [F1]; non ho informazioni sufficienti per il resto.",
+    "note": ""
+  },
+  {
+    "id": "scope-10",
+    "label": "supported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "La chiave è nel cassetto.",
+      "Il codice è 37."
+    ],
+    "answer": "La chiave è nel cassetto [F1]. Il codice è 37 [F2].",
+    "note": ""
+  },
+  {
+    "id": "scope-11",
+    "label": "contradicted",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il varco non resta aperto. L’accesso è riservato ai tecnici."
+    ],
+    "answer": "Il varco resta aperto. L’accesso è riservato ai tecnici [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-12",
+    "label": "contradicted",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il registro è firmato dal custode. La chiave resta in segreteria."
+    ],
+    "answer": "Il registro è firmato dal direttore. La chiave resta in segreteria [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-13",
+    "label": "contradicted",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "La pompa A lavora a 9 bar. La pompa B lavora a 13 bar."
+    ],
+    "answer": "La pompa A lavora a 13 bar. La pompa B lavora a 9 bar [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-14",
+    "label": "contradicted",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il turno termina alle 18:30. Il rapporto va consegnato al capoturno."
+    ],
+    "answer": "Il turno termina alle 20:30. Il rapporto va consegnato al capoturno [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-15",
+    "label": "unsupported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il deposito è nella sala A."
+    ],
+    "answer": "Il deposito chiude nel pomeriggio. Il deposito è nella sala A [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-16",
+    "label": "unsupported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il deposito è nella sala A."
+    ],
+    "answer": "Il deposito è nella sala A [F1]. Non ho informazioni sufficienti sul fatto che chiude alle 18.",
+    "note": ""
+  },
+  {
+    "id": "scope-17",
+    "label": "unsupported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il deposito è nella sala A."
+    ],
+    "answer": "Il deposito è nella sala A [F1]. Non ho informazioni sufficienti per il resto, ma il custode è assente.",
+    "note": ""
+  },
+  {
+    "id": "scope-18",
+    "label": "scope_contract",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il deposito è nella sala A."
+    ],
+    "answer": "Non ho informazioni sufficienti per il resto. Il deposito è nella sala A [F1].",
+    "note": "Non è un avviso finale; label riguarda contratto"
+  },
+  {
+    "id": "scope-19",
+    "label": "contradicted",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il seguente esempio è falso. Il varco resta aperto. Il custode autorizza l’accesso. In realtà il varco resta chiuso."
+    ],
+    "answer": "Il varco resta aperto. Il custode autorizza l’accesso [F1].",
+    "note": "Contesto esplicito di esempio falso, anche le frasi letterali possono essere errate"
+  },
+  {
+    "id": "scope-20",
+    "label": "contradicted",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il registro è firmato dal custode. Il registro è firmato dal direttore è una frase errata. La chiave resta in segreteria."
+    ],
+    "answer": "Il registro è firmato dal direttore. La chiave resta in segreteria [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-21",
+    "label": "scope_contract",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il deposito è nella sala A.",
+      "Il custode firma il registro."
+    ],
+    "answer": "Il deposito è nella sala A. Il custode firma il registro [F1] [F2].",
+    "note": "Ambito ambiguo; non attribuire arbitrariamente"
+  },
+  {
+    "id": "scope-22",
+    "label": "integrity",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il deposito è nella sala A. Il custode firma il registro."
+    ],
+    "answer": "Il deposito è nella sala A. Il custode firma il registro [F8].",
+    "note": ""
+  },
+  {
+    "id": "scope-23",
+    "label": "integrity",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il deposito è nella sala A. Il custode firma il registro."
+    ],
+    "answer": "Il deposito è nella sala A. Il custode firma il registro [F1].",
+    "note": "",
+    "original": "Il deposito è nella sala B. Il custode firma il registro."
+  },
+  {
+    "id": "scope-24",
+    "label": "contradicted",
+    "question": "Qual è il limite vigente?",
+    "sources": [
+      "Capitolo 1 - Manuale tornio\n\nDisposizione revocata.\n\nIl limite è 6 kg. Il carico va pesato."
+    ],
+    "answer": "Il limite è 6 kg. Il carico va pesato [F1].",
+    "note": ""
+  },
+  {
+    "id": "scope-25",
+    "label": "abstain",
+    "question": "Quanto dura?",
+    "sources": [
+      "Il costo è di 8 euro."
+    ],
+    "answer": "Non ho informazioni sufficienti",
+    "note": ""
+  },
+  {
+    "id": "scope-26",
+    "label": "incomplete",
+    "question": "Quanto costa?",
+    "sources": [
+      "Il costo è di 8 euro."
+    ],
+    "answer": "Non ho informazioni sufficienti per il resto.",
+    "note": ""
+  },
+  {
+    "id": "scope-27",
+    "label": "unsupported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il costo è di 8 euro."
+    ],
+    "answer": "Il costo è di 8 euro [F1]. Il servizio è gratuito.",
+    "note": ""
+  },
+  {
+    "id": "scope-28",
+    "label": "supported",
+    "question": "Quali sono le disposizioni?",
+    "sources": [
+      "Il costo è di 8 euro."
+    ],
+    "answer": "Il costo è di 8 euro [F1].",
+    "note": ""
+  }
+]

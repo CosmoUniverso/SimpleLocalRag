@@ -22,6 +22,7 @@ from src.config import (
     VAGUE_HYBRID_ENABLED,
     SETTINGS_CONFIG_FILE,
     SETTINGS_FOLDER_FILE,
+    SETTINGS_MODEL_FILE,
     SETTINGS_WARNINGS,
 )
 from src.doctor import build_doctor_report
@@ -36,13 +37,20 @@ from src.entity_retrieval import names_in_chunk
 from src.sensitive_data import redact_sensitive_text
 from src.settings_loader import save_setting, save_settings_bulk
 from src.sqlite_utils import get_database_security_mode
+from src.workspace_references import WorkspaceReferences, WorkspaceReferenceError, ensure_origin, atomic_text, relative_to, linklike, INTERNAL, EXTERNAL
 
 
 class AppController:
     def __init__(self, backend=None, embedding_backend=None, *, db_path=None, documents_folder=None):
+        # Only the actual app workspace, never caller-owned test/API databases.
+        self.workspace = (WorkspaceReferences.load(APP_ROOT, SETTINGS_CONFIG_FILE)
+                          if db_path is None and documents_folder is None else None)
+        self._folder_reselection_required = False
+        self._document_root_external = False
+        self._selection_reindex_required = False
         self.backend = backend or create_generation_backend()
         self.embedding_backend = embedding_backend if embedding_backend is not None else create_embedding_backend()
-        self.model_manager = ModelManager(self.backend)
+        self.model_manager = ModelManager(self.backend, SETTINGS_MODEL_FILE, workspace=self.workspace)
         self.db_path = str(Path(db_path).resolve()) if db_path is not None else DB_PATH
         self.documents_folder = str(Path(documents_folder).resolve()) if documents_folder is not None else self._load_documents_folder()
         Path(self.documents_folder).mkdir(parents=True, exist_ok=True)
@@ -61,7 +69,7 @@ class AppController:
             recursive=RECURSIVE_INDEXING,
             structured_chunking=self.indexer.structured_chunking,
         )
-        self.source_selection = SourceSelection(self.documents_folder, self.db_path)
+        self.source_selection = SourceSelection(self.documents_folder, self.db_path, workspace=self.workspace, external=self._document_root_external)
         self.rag = RAGEngine(
             self.backend,
             db_path=self.db_path,
@@ -80,6 +88,9 @@ class AppController:
         self._last_session_question = ""
         self._last_session_subject = ""
         self.redact_sensitive_data = bool(REDACT_SENSITIVE_DATA)
+        if self.workspace is not None:
+            self._check_cached_selection()
+            self._record_workspace_origin()
 
     @staticmethod
     def _discover_reranker():
@@ -95,18 +106,81 @@ class AppController:
         from src.secondary_embeddings import discover_secondary_embeddings
         return discover_secondary_embeddings(APP_ROOT)
 
+    def _default_documents_folder(self):
+        if self.workspace is not None:
+            # Even the default internal library must not escape via a moved
+            # junction/symlink. Invalid defaults block startup, not expand scope.
+            return self.workspace.resolve(INTERNAL + 'pdf_docs')
+        return PDF_FOLDER
+
     def _load_documents_folder(self):
         if not REMEMBER_DOCUMENTS_FOLDER:
-            return PDF_FOLDER
+            return self._default_documents_folder()
         try:
+            # New selections persist root identity and mode in one SQLCipher
+            # transaction. The historical text file is only a legacy fallback.
+            active = SourceSelection.remembered_root(self.db_path) if self.workspace is not None else None
             folder_path = Path(SETTINGS_FOLDER_FILE)
-            if folder_path.exists():
-                saved_folder = folder_path.read_text(encoding="utf-8").strip()
-                if saved_folder:
-                    return saved_folder
-        except OSError:
-            pass
-        return PDF_FOLDER
+            if active is not None or folder_path.exists():
+                saved_folder = active if active is not None else folder_path.read_text(encoding="utf-8").strip()
+                if self.workspace is None:
+                    return saved_folder or PDF_FOLDER
+                if not saved_folder or (active is not None and not saved_folder.startswith((INTERNAL, EXTERNAL))):
+                    raise WorkspaceReferenceError('Riferimento documenti non valido')
+                resolved = Path(self.workspace.resolve(saved_folder))
+                # Untagged legacy external path may belong to a workspace
+                # moved before its origin was recorded: explicitly confirm once.
+                legacy_external = active is None and not saved_folder.startswith((INTERNAL, EXTERNAL)) and self.workspace.is_external(saved_folder)
+                if legacy_external or not resolved.is_absolute() or not resolved.is_dir() or linklike(resolved):
+                    raise WorkspaceReferenceError('Cartella documenti da riselezionare')
+                self._document_root_external = self.workspace.is_external(saved_folder)
+                return str(resolved.resolve(strict=True))
+        except DatabaseSecurityError:
+            raise
+        except (OSError, ValueError, RuntimeError):
+            if self.workspace is not None:
+                self._folder_reselection_required = True
+        return self._default_documents_folder()
+
+    def _record_workspace_origin(self):
+        if self.workspace is not None and not self.workspace.recorded:
+            refs = ensure_origin(APP_ROOT, SETTINGS_CONFIG_FILE)
+            self.workspace.recorded = refs.recorded
+
+    def _check_cached_selection(self):
+        mode, entries = self.source_selection.get_selection()
+        allowed = self.source_selection.predicate_snapshot(mode, entries)
+        # Never expose stale cached chunks on a blocked/changed source selection.
+        # Retrieval and evidence checking themselves are unchanged.
+        try:
+            self._selection_reindex_required = self.source_selection.needs_reselection or any(
+                not allowed(self.rag.source_root / Path(source))
+                for source in {c['source_file'] for c in self.rag.chunks})
+        except (ValueError, OSError, RuntimeError):
+            self._selection_reindex_required = True
+
+    def _require_sources(self, *, indexing=False):
+        if self.workspace is None:
+            return
+        if self._folder_reselection_required:
+            raise ValueError('Riselezionare esplicitamente la cartella documenti nel pannello Fonti.')
+        if self.source_selection.needs_reselection:
+            raise ValueError('Riselezionare esplicitamente le fonti nel pannello Fonti.')
+        if not indexing and self._selection_reindex_required:
+            raise ValueError('Selezione cambiata: indicizzare nuovamente prima di consultare i documenti.')
+
+    def _prepare_explicit_source_choice(self):
+        if self.workspace is None:
+            return
+        if self._folder_reselection_required:
+            raise ValueError('Riselezionare prima la cartella documenti.')
+        self.source_selection.get_selection()
+        if self.source_selection.needs_reselection:
+            # Clear only derived index, not originals/config/selections. If
+            # interrupted here the old selection still fails closed on reopen.
+            self.indexer.clear_db(include_file_state=True)
+            self.rag.refresh_index(sync_embeddings=False)
+            self._selection_reindex_required = True
 
     def get_models(self):
         return self.model_manager.list_models()
@@ -201,7 +275,16 @@ class AppController:
         return get_database_security_mode()
 
     def get_settings_warnings(self):
-        return list(SETTINGS_WARNINGS)
+        warnings = list(SETTINGS_WARNINGS)
+        if self._folder_reselection_required:
+            warnings.append('Cartella documenti non recuperabile: sceglierla nuovamente nel pannello Fonti.')
+        if self.source_selection.needs_reselection:
+            warnings.append('Fonti ambigue o mancanti: riselezionare esplicitamente le fonti e indicizzare.')
+        elif self._selection_reindex_required:
+            warnings.append('Indice non coerente con le fonti selezionate: indicizzare nuovamente.')
+        if self.model_manager.needs_reselection:
+            warnings.append('Modello memorizzato non recuperabile: sceglierlo nuovamente.')
+        return warnings
 
     def is_sensitive_data_redaction_enabled(self):
         return bool(self.redact_sensitive_data)
@@ -298,6 +381,7 @@ class AppController:
             return []
         if len(question) > MAX_QUESTION_CHARS:
             raise ValueError(f"Domanda troppo lunga: massimo {MAX_QUESTION_CHARS} caratteri")
+        self._require_sources()
         if semantic_only:
             if breadth == "auto":
                 return self.rag.retrieve(
@@ -395,10 +479,16 @@ class AppController:
 
     def generation_blocker(self):
         """Check the currently selected model's runtime; no spawning or downloads."""
+        if self.workspace is not None:
+            reason = self.source_reselection_message()
+            if reason:
+                return reason
         models = self.get_models()
         if not models:
             return "Nessun modello generativo GGUF trovato"
         selected = self.get_selected_model()
+        if self.model_manager.needs_reselection:
+            return 'Selezionare nuovamente il modello locale.'
         if hasattr(self.backend, "generation_blocker"):
             return self.backend.generation_blocker(selected)
         executable = getattr(self.backend, "executable", None)
@@ -425,30 +515,50 @@ class AppController:
         self.indexer.clear_db(include_file_state=True, vacuum=True)
         self.rag.refresh_index(sync_embeddings=False)
         self.last_index_errors = []
+        if self.workspace is not None:
+            self._check_cached_selection()
 
     def set_documents_folder(self, folder_path):
         self._last_session_question = ""
         self._last_session_subject = ""
         chosen = Path(folder_path).expanduser()
-        if not chosen.is_dir():
+        if not chosen.is_dir() or linklike(chosen):
             raise ValueError("La cartella documenti scelta non esiste")
         folder_path = str(chosen.resolve(strict=True))
+        if self.workspace is not None:
+            self.workspace.encode(folder_path)  # validate before changing index or settings
+        old_mode, _ = self.source_selection.get_selection()
+        require_explicit = self.workspace is not None and (old_mode == 'selected' or self._folder_reselection_required)
+        if self.workspace is not None:
+            # A failed explicit folder change cannot expose a partially switched
+            # in-memory library. Restart or explicitly select again.
+            self._folder_reselection_required = True
+            self._selection_reindex_required = True
         self.documents_folder = folder_path
         self.indexer.init_db()
         self.indexer.clear_db()
         self.indexer.set_root_dir(folder_path)
         self.watcher.set_folder(folder_path, clear_state=True)
-        self.source_selection.set_root(folder_path)
+        self._document_root_external = self.workspace is not None and relative_to(Path(folder_path), self.workspace.root) is None
+        self.source_selection.set_root(folder_path, external=self._document_root_external, require_explicit=require_explicit)
         self.rag.set_source_root(folder_path)
-        settings_folder = Path(SETTINGS_FOLDER_FILE)
-        if REMEMBER_DOCUMENTS_FOLDER:
-            settings_folder.write_text(folder_path, encoding="utf-8")
-        else:
-            try:
-                settings_folder.unlink(missing_ok=True)
-            except OSError:
-                pass
+        # In a portable workspace the active root and authorization mode were
+        # committed together by SourceSelection.set_root. Do not separately
+        # rewrite selected_folder.txt: a crash cannot split the two settings.
+        if self.workspace is None:
+            settings_folder = Path(SETTINGS_FOLDER_FILE)
+            if REMEMBER_DOCUMENTS_FOLDER:
+                atomic_text(settings_folder, folder_path)
+            else:
+                try:
+                    settings_folder.unlink(missing_ok=True)
+                except OSError:
+                    pass
         self.rag.refresh_index()
+        self._record_workspace_origin()
+        self._folder_reselection_required = False
+        if self.workspace is not None:
+            self._check_cached_selection()
 
     def set_model(self, model):
         self.model_manager.set_model(model)
@@ -469,6 +579,7 @@ class AppController:
             raise GenerationCancelled()
         # Snapshot the selection once: no SQLCipher query for each file.
         mode, selections = self.source_selection.get_selection()
+        self._require_sources(indexing=True)
         self.watcher.path_allowed = self.source_selection.predicate_snapshot(mode, selections)
         self.watcher.source_entries = self.source_selection.scan_entries(mode, selections)
         changes = self.watcher.scan(**({"cancel_event": cancel_event} if cancel_event is not None else {}))
@@ -600,22 +711,50 @@ class AppController:
         }
         if cancelled():
             raise GenerationCancelled()
+        if self.workspace is not None:
+            self._check_cached_selection()
         return processed
 
     def get_last_index_profile(self):
         return dict(self.last_index_profile)
 
     def get_selected_document_sources(self):
+        if self._folder_reselection_required:
+            return 'selected', []
         return self.source_selection.get_selection()
 
+    def source_reselection_message(self):
+        if self._folder_reselection_required:
+            return 'Riselezionare la cartella documenti.'
+        if self.source_selection.needs_reselection:
+            return 'Fonti non recuperabili: selezionarle esplicitamente.'
+        if self._selection_reindex_required:
+            return 'Indice non coerente: indicizzare nuovamente (se necessario, azzerare il solo indice).'
+        return ''
+
     def add_document_source(self, path):
-        return self.source_selection.add(path)
+        if self.workspace is not None:
+            candidate = self.source_selection._authorized(path)
+            if candidate == self.source_selection.root:
+                raise ValueError('Usare il comando esplicito Tutti i documenti.')
+        self._prepare_explicit_source_choice()
+        result = self.source_selection.add(path)
+        if self.workspace is not None:
+            self._check_cached_selection()
+        return result
 
     def remove_document_source(self, relative_path):
-        return self.source_selection.remove(relative_path)
+        result = self.source_selection.remove(relative_path)
+        if self.workspace is not None:
+            self._check_cached_selection()
+        return result
 
     def use_all_document_sources(self):
-        return self.source_selection.use_all()
+        self._prepare_explicit_source_choice()
+        result = self.source_selection.use_all()
+        if self.workspace is not None:
+            self._check_cached_selection()
+        return result
 
 
     @staticmethod
@@ -657,6 +796,9 @@ class AppController:
             return "Non ho informazioni sufficienti", []
         if len(question) > MAX_QUESTION_CHARS:
             raise ValueError(f"Domanda troppo lunga: massimo {MAX_QUESTION_CHARS} caratteri")
+        self._require_sources()
+        if self.model_manager.needs_reselection:
+            raise ValueError('Selezionare nuovamente il modello locale.')
         answer, chunks = self.rag.answer(question, search_query=self._lookup_query(question))
         self._remember_success(question, chunks)
         return answer, chunks
@@ -667,6 +809,9 @@ class AppController:
             raise ValueError(f"Domanda troppo lunga: massimo {MAX_QUESTION_CHARS} caratteri")
         if not question:
             return "Non ho informazioni sufficienti", []
+        self._require_sources()
+        if self.model_manager.needs_reselection:
+            raise ValueError('Selezionare nuovamente il modello locale.')
         answer, chunks = self.rag.answer_stream(question, on_delta, cancel_event, on_reset,
                                                search_query=self._lookup_query(question))
         if cancel_event.is_set():
