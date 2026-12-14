@@ -20,7 +20,7 @@ type asset struct {
 	SHA  string
 }
 
-const candidateLabel = "SimpleLocalRAG v0.9.2-dev"
+const candidateLabel = "SimpleLocalRAG v0.9.2"
 
 // The builder generates immutable pins from the checked candidate archives.
 // A source-only build refuses to install until those pins exist.

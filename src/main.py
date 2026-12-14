@@ -94,6 +94,16 @@ def main():
             return 3
         from src.public_release_090 import configure
         public_model = configure(APP_ROOT)
+        if DATABASE_ENCRYPTION != 'sqlcipher':
+            app = QApplication.instance() or QApplication([])
+            QMessageBox.critical(None, 'Database locale', 'La release richiede SQLCipher. Ripristina la configurazione senza modificare il database.')
+            return 2
+        # The final release must never run the historical RC inferential probes.
+        if any(a.startswith('--cpu-p0-smoke-') or a in ('--rc-smoke-0287', '--rc-smoke-0289', '--local-rc-smoke-0271') for a in sys.argv[1:]):
+            return 2
+        if sys.argv[1:] == ['--release-smoke-092']:
+            from src.release_smoke_092 import main as release_smoke
+            return release_smoke(APP_ROOT)
     candidate_modes = {f'--cpu-p0-smoke-{mode}': mode for mode in ('auto', 'cpu', 'gpu')}
     if len(sys.argv) == 2 and sys.argv[1] in candidate_modes:
         if not public:
@@ -149,7 +159,11 @@ def main():
         return semantic_smoke(APP_ROOT)
     from src.release_profile_0270 import consume_args
     try:
-        argv, selected_profile = consume_args(sys.argv)
+        # Public flags are parsed into a scratch environment: even an explicit
+        # Legacy flag must not erase the managed API/E5 wiring.
+        argv, selected_profile = consume_args(sys.argv, {} if public else None)
+        if public and selected_profile is None:
+            selected_profile = 'legacy'
     except ValueError as exc:
         print(str(exc), flush=True)
         return 2
@@ -166,7 +180,7 @@ def main():
             return 3
     if public:
         from src.public_release_090 import ensure_model
-        if selected_profile and selected_profile != 'release_rc_0287':
+        if selected_profile != 'legacy':
             QMessageBox.critical(None, "Profilo", "La release pubblica usa il motore validato.")
             return 2
         if not ensure_model(APP_ROOT, public_model):

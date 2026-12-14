@@ -118,8 +118,8 @@ func chooseInstallation(instance uintptr, class *uint16, local, source, cache st
 	selecting = true
 	selectedOK = false
 	selectionCache = cache
-	standardPath = filepath.Join(local, "Programs", "SimpleLocalRAG-v0.9.2-dev")
-	portablePath = filepath.Join(source, "SimpleLocalRAG-Portable-v0.9.2-dev")
+	standardPath = filepath.Join(local, "Programs", "SimpleLocalRAG-v0.9.2")
+	portablePath = filepath.Join(source, "SimpleLocalRAG-Portable-v0.9.2")
 	defer func() { selecting = false }()
 	title, _ := syscall.UTF16PtrFromString("SimpleLocalRAG - Installation options")
 	sw, _, _ := pGetMetrics.Call(0)

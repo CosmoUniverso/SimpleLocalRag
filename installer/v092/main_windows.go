@@ -106,7 +106,7 @@ func shortcut(kind string) error {
 		return fmt.Errorf("invalid shortcut kind")
 	}
 	// Do not touch links belonging to other installations. Confirm saved target.
-	script := `$ErrorActionPreference='Stop'; $p=[Environment]::GetFolderPath($env:SLR_SETUP_SHORTCUT_KIND); if ([string]::IsNullOrWhiteSpace($p) -or -not (Test-Path -LiteralPath $p -PathType Container)) {throw 'Known folder unavailable'}; $link=Join-Path $p 'SimpleLocalRAG v0.9.2-dev.lnk'; if (Test-Path -LiteralPath $link) {throw 'Link already exists (not overwritten)'}; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut($link); $s.TargetPath=Join-Path $env:SLR_SETUP_ROOT 'SimpleLocalRAG.exe'; $s.WorkingDirectory=$env:SLR_SETUP_ROOT; $s.Save(); if (-not (Test-Path -LiteralPath $link -PathType Leaf)) {throw 'Link missing after save'}; $check=$w.CreateShortcut($link); if ($check.TargetPath -ne $s.TargetPath -or $check.WorkingDirectory -ne $s.WorkingDirectory) {throw 'Link target verification failed'}`
+	script := `$ErrorActionPreference='Stop'; $p=[Environment]::GetFolderPath($env:SLR_SETUP_SHORTCUT_KIND); if ([string]::IsNullOrWhiteSpace($p) -or -not (Test-Path -LiteralPath $p -PathType Container)) {throw 'Known folder unavailable'}; $link=Join-Path $p 'SimpleLocalRAG v0.9.2.lnk'; if (Test-Path -LiteralPath $link) {throw 'Link already exists (not overwritten)'}; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut($link); $s.TargetPath=Join-Path $env:SLR_SETUP_ROOT 'SimpleLocalRAG.exe'; $s.WorkingDirectory=$env:SLR_SETUP_ROOT; $s.Save(); if (-not (Test-Path -LiteralPath $link -PathType Leaf)) {throw 'Link missing after save'}; $check=$w.CreateShortcut($link); if ($check.TargetPath -ne $s.TargetPath -or $check.WorkingDirectory -ne $s.WorkingDirectory) {throw 'Link target verification failed'}`
 	system := os.Getenv("SystemRoot")
 	if !filepath.IsAbs(system) {
 		return fmt.Errorf("SystemRoot unavailable")
@@ -205,7 +205,7 @@ func main() {
 		msg(0, "LOCALAPPDATA unavailable.", 0x10)
 		return
 	}
-	cache := filepath.Join(local, "SimpleLocalRAG-Setup", "v0.9.2-dev")
+	cache := filepath.Join(local, "SimpleLocalRAG-Setup", "v0.9.2")
 	choice, cli, err := parseChoice(os.Args[1:])
 	if err != nil {
 		msg(0, err.Error(), 0x10)
@@ -257,7 +257,7 @@ func main() {
 	defer cancel()
 	sw, _, _ := pGetMetrics.Call(0)
 	sh, _, _ := pGetMetrics.Call(1)
-	title, _ := syscall.UTF16PtrFromString("SimpleLocalRAG v0.9.2-dev - Setup")
+	title, _ := syscall.UTF16PtrFromString("SimpleLocalRAG v0.9.2 - Setup")
 	hwnd, _, err = pCreate.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), 0x00CA0000, (sw-560)/2, (sh-220)/2, 560, 220, 0, 0, instance, 0)
 	runtime.KeepAlive(class)
 	runtime.KeepAlive(title)
@@ -265,7 +265,7 @@ func main() {
 		msg(0, fmt.Sprint(err), 0x10)
 		return
 	}
-	control(hwnd, "STATIC", "Installing SimpleLocalRAG v0.9.2-dev", 0x50000000, 20, 16, 510, 25, 0)
+	control(hwnd, "STATIC", "Installing SimpleLocalRAG v0.9.2", 0x50000000, 20, 16, 510, 25, 0)
 	status = control(hwnd, "STATIC", "Preparing installation...", 0x50000000, 20, 50, 510, 32, 0)
 	bar = control(hwnd, "msctls_progress32", "", 0x50000000, 20, 88, 505, 20, 0)
 	cancelButton = control(hwnd, "BUTTON", "Cancel", 0x50010000, 420, 122, 105, 28, 101)

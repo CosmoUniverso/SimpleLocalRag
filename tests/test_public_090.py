@@ -20,7 +20,7 @@ class Public(unittest.TestCase):
     def test_pin(self):self.assertEqual((SIZE,SHA),(PIN['model']['size'],PIN['model']['sha256']))
     def test_portable_profile(self):
         with patch.dict(os.environ,{'SLR_RC_E5_PATH':'external','SLR_RC_BONSAI_BASE':'external','SLR_AUDIT_0224':'1'},clear=False):
-            target=configure(Path.cwd());self.assertEqual(target,Path.cwd()/REL);self.assertNotIn('SLR_RC_E5_PATH',os.environ);self.assertEqual(os.environ['SLR_RC_GENERATION_0287'],'1');self.assertNotIn('SLR_AUDIT_0224',os.environ)
+            target=configure(Path.cwd());self.assertEqual(target,Path.cwd()/REL);self.assertNotIn('SLR_RC_E5_PATH',os.environ);self.assertEqual(os.environ['SLR_RC_API_0287'],'1');self.assertNotIn('SLR_RC_GENERATION_0287',os.environ);self.assertNotIn('SLR_RC_RETRIEVAL_0286',os.environ);self.assertNotIn('SLR_AUDIT_0224',os.environ)
     def download(self,root,op):return provision(root,opener=op,size=len(DATA),sha=hashlib.sha256(DATA).hexdigest(),progress=lambda x:None)
     def test_resume(self):
         with tempfile.TemporaryDirectory() as td:
